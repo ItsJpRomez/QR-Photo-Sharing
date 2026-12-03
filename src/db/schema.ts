@@ -52,6 +52,8 @@ export const events = pgTable(
     eventDate: date('event_date').notNull(),
     timeZone: text('time_zone').notNull(),
     coverKey: text('cover_key'),
+    /** The event's folder in Google Drive, once the first photo was copied there. */
+    driveFolderId: text('drive_folder_id'),
     welcome: text('welcome').notNull().default(''),
     accent: text('accent').notNull().default('#4a2370'),
     settings: jsonb('settings').$type<EventSettings>().notNull().default(DEFAULT_SETTINGS),
@@ -153,6 +155,8 @@ export const photos = pgTable(
     deletedBy: deletedBy('deleted_by'),
     duplicateOf: uuid('duplicate_of').references((): AnyPgColumn => photos.id, { onDelete: 'set null' }),
     downloadReady: boolean('download_ready').notNull().default(false),
+    /** The copy of the original in Google Drive, when one was made. */
+    driveFileId: text('drive_file_id'),
   },
   (t) => [
     uniqueIndex('photos_client_unique').on(t.eventId, t.clientId),

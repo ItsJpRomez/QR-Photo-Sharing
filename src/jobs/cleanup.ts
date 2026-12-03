@@ -1,6 +1,7 @@
 import { and, eq, gt, inArray, lt } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { events, exports, photos, rateLimits } from '@/db/schema'
+import { driveBacklog, removeEventFolder } from '@/modules/drive/copy'
 import { expireExports, failExport } from '@/modules/exports/build'
 import { failPhoto } from '@/modules/photos/process'
 import { expireReservation } from '@/modules/photos/uploads'
@@ -54,6 +55,7 @@ async function deletedEvents(now: Date): Promise<void> {
     .from(events)
     .where(lt(events.deletedAt, new Date(now.getTime() - UNDO_MS)))
   for (const e of old) {
+    await removeEventFolder(e.id)
     await storage.deletePrefix(keys.event(e.id))
     await db.delete(events).where(and(eq(events.id, e.id), lt(events.deletedAt, new Date(now.getTime() - UNDO_MS))))
   }
@@ -65,7 +67,7 @@ async function oldCounters(now: Date): Promise<void> {
 
 /** Everything that happens by itself. Each part runs even if another fails. */
 export async function runCleanup(now: Date): Promise<void> {
-  for (const step of [unfinishedUploads, stuckPhotos, failedUploads, oldExports, deletedEvents, oldCounters]) {
+  for (const step of [unfinishedUploads, stuckPhotos, failedUploads, oldExports, deletedEvents, oldCounters, driveBacklog]) {
     try {
       await step(now)
     } catch (err) {

@@ -1,6 +1,8 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { config } from '@/config'
 import { db, withTx, type Tx } from '@/db/client'
 import { events, participants, photoContributors, photos, type EventRow, type PhotoRow } from '@/db/schema'
+import { enqueue } from '@/jobs/boss'
 import { AppError } from '@/lib/errors'
 import { sha256Hex } from '@/lib/ids'
 import { inspect } from '@/modules/imaging/inspect'
@@ -129,6 +131,7 @@ export async function processPhoto(photoId: string): Promise<void> {
       publishedAt: waits ? null : new Date(),
     })
     await publish(tx, { eventId: event.id, type: 'photos', ids: [photoId], audience: waits ? [now.participantId] : 'everyone' })
+    if (config.drive) await enqueue(tx, 'photo.drive', { photoId })
     return 'published'
   })
 

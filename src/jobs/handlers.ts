@@ -3,6 +3,7 @@ import { db } from '@/db/client'
 import { events } from '@/db/schema'
 import { AppError } from '@/lib/errors'
 import { buildExport, failExport } from '@/modules/exports/build'
+import { copyToDrive, removeFromDrive } from '@/modules/drive/copy'
 import { finishCover, type CoverResult } from '@/modules/events/cover'
 import { makeDownload } from '@/modules/photos/downloads'
 import { failPhoto, photoFiles, processPhoto } from '@/modules/photos/process'
@@ -22,7 +23,17 @@ export async function handleProcessJob({ photoId }: Jobs['photo.process'], { ret
 }
 
 export async function handlePurgeJob({ eventId, photoId }: Jobs['photo.purge']): Promise<void> {
+  await removeFromDrive(photoId)
   await storage.delete([...photoFiles(eventId, photoId), keys.incoming(eventId, photoId)])
+}
+
+export async function handleDriveJob({ photoId }: Jobs['photo.drive'], { retryCount, retryLimit }: Attempt): Promise<void> {
+  try {
+    await copyToDrive(photoId)
+  } catch (err) {
+    console.error(`Copying photo ${photoId} to Google Drive failed (try ${retryCount + 1})`, (err as Error).message)
+    if (retryCount < retryLimit) throw err
+  }
 }
 
 export async function handleExportJob({ exportId }: Jobs['export.build'], { retryCount, retryLimit }: Attempt): Promise<void> {
