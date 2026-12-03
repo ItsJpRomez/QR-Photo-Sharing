@@ -3,7 +3,7 @@ import { db, getPool } from '@/db/client'
 import { heartbeats } from '@/db/schema'
 import { getBoss, type Jobs } from './boss'
 import { runCleanup } from './cleanup'
-import { handleCoverJob, handleDownloadJob, handleExportJob, handleProcessJob, handlePurgeJob } from './handlers'
+import { handleCoverJob, handleDownloadJob, handleDriveJob, handleExportJob, handleProcessJob, handlePurgeJob } from './handlers'
 
 const boss = await getBoss()
 
@@ -33,6 +33,15 @@ await boss.work(
   { batchSize: 1, localConcurrency: 1, includeMetadata: true },
   async ([job]: JobWithMetadata<Jobs['export.build']>[]) => {
     if (job) await handleExportJob(job.data, job)
+  },
+)
+
+// One at a time: Google limits how fast one account can write.
+await boss.work(
+  'photo.drive',
+  { batchSize: 1, localConcurrency: 1, includeMetadata: true },
+  async ([job]: JobWithMetadata<Jobs['photo.drive']>[]) => {
+    if (job) await handleDriveJob(job.data, job)
   },
 )
 

@@ -25,7 +25,7 @@ export async function makeDownload(photoId: string): Promise<void> {
   if (!kept) await storage.delete([keys.download(photo.eventId, photo.id)]) // deleted meanwhile
 }
 
-async function fileName(event: EventRow, photo: PhotoRow, ext: string): Promise<string> {
+export async function fileName(event: EventRow, photo: PhotoRow, ext: string): Promise<string> {
   const [by] = await db.select({ name: participants.name }).from(participants).where(eq(participants.id, photo.participantId))
   const when = formatInTimeZone(photo.takenAt ?? new Date(), event.timeZone, 'yyyy-MM-dd_HHmmss')
   const who = (by?.name || 'Guest').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Guest'

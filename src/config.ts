@@ -24,11 +24,18 @@ const schema = z.object({
   MAIL_OUTBOX_FILE: optional,
   GOOGLE_CLIENT_ID: optional,
   GOOGLE_CLIENT_SECRET: optional,
+  /** Copies every kept original into a Google Drive folder. All four, or none. */
+  GDRIVE_CLIENT_ID: optional,
+  GDRIVE_CLIENT_SECRET: optional,
+  GDRIVE_REFRESH_TOKEN: optional,
+  GDRIVE_FOLDER_ID: optional,
   TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).optional(),
   REPORT_EMAIL: optional,
   /** Lets the production build run locally against disk storage for browser tests. */
   ALLOW_LOCAL_DRIVERS: optional,
 })
+
+export type DriveConfig = { clientId: string; clientSecret: string; refreshToken: string; folderId: string }
 
 export type S3Config = { endpoint: string; region: string; bucket: string; accessKeyId: string; secretAccessKey: string }
 
@@ -41,6 +48,7 @@ export type Config = {
   storage: { driver: 'disk'; dir: string } | ({ driver: 's3' } & S3Config)
   mail: { smtpUrl?: string; from: string; outboxFile?: string }
   google?: { clientId: string; clientSecret: string }
+  drive?: DriveConfig
   trustedProxyHops: number
   reportEmail: string
   limits: {
@@ -94,6 +102,12 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
     }
   }
 
+  // Half a Drive setup would quietly copy nothing, so name what is missing.
+  const driveNames = ['GDRIVE_CLIENT_ID', 'GDRIVE_CLIENT_SECRET', 'GDRIVE_REFRESH_TOKEN', 'GDRIVE_FOLDER_ID'] as const
+  const driveMissing = driveNames.filter((n) => !e[n])
+  if (driveMissing.length && driveMissing.length < driveNames.length)
+    throw new Error(`Invalid configuration. ${driveMissing.join(', ')} needed to copy photos to Google Drive. Run scripts/drive-connect.ts.`)
+
   if (!local && !e.SMTP_URL) throw new Error('Invalid configuration. SMTP_URL is required in production.')
 
   // Guessing wrong would make every guest share one PIN limit, or let them fake their address.
@@ -116,6 +130,9 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
       e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET
         ? { clientId: e.GOOGLE_CLIENT_ID, clientSecret: e.GOOGLE_CLIENT_SECRET }
         : undefined,
+    drive: driveMissing.length
+      ? undefined
+      : { clientId: e.GDRIVE_CLIENT_ID!, clientSecret: e.GDRIVE_CLIENT_SECRET!, refreshToken: e.GDRIVE_REFRESH_TOKEN!, folderId: e.GDRIVE_FOLDER_ID! },
     trustedProxyHops: e.TRUSTED_PROXY_HOPS ?? 0,
     reportEmail: e.REPORT_EMAIL ?? 'report@localhost',
     limits: {

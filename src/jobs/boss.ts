@@ -9,6 +9,7 @@ export type Jobs = {
   'photo.download': { photoId: string }
   'cover.process': { eventId: string; uploadId: string }
   'export.build': { exportId: string }
+  'photo.drive': { photoId: string }
 }
 
 const MINUTE = 60
@@ -19,6 +20,8 @@ const QUEUES: Record<keyof Jobs, Parameters<PgBoss['createQueue']>[1]> = {
   'photo.download': { retryLimit: 3, retryDelay: 2, retryBackoff: true, expireInSeconds: 5 * MINUTE, heartbeatSeconds: 30 },
   'cover.process': { retryLimit: 1, retryDelay: 2, expireInSeconds: 5 * MINUTE, heartbeatSeconds: 30 },
   'export.build': { retryLimit: 3, retryDelay: 10, retryBackoff: true, expireInSeconds: 6 * 60 * MINUTE, heartbeatSeconds: 30 },
+  // Google slows busy apps down, so wait it out; the cleanup backlog catches anything still missing.
+  'photo.drive': { retryLimit: 6, retryDelay: 30, retryBackoff: true, expireInSeconds: 10 * MINUTE, heartbeatSeconds: 30 },
 }
 
 const shared = globalThis as unknown as { __boss?: Promise<PgBoss> }

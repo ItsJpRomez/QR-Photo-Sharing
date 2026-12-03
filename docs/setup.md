@@ -30,6 +30,34 @@ Copy `.env.example`. In production you need:
 | `TRUSTED_PROXY_HOPS` | Required. How many proxies add to `X-Forwarded-For`. Usually `1`; `2` behind Cloudflare and another proxy. Too low makes every guest share one PIN limit; too high lets someone fake their address. It also decides the address used for sign-in limits. |
 | `REPORT_EMAIL` | Shown on the report page. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Redirect address: `APP_URL/api/auth/callback/google`. |
+| `GDRIVE_*` | Optional. Copies originals to Google Drive. See [Google Drive](#google-drive). |
+
+## Google Drive
+
+Optional. Every photo the app keeps is also copied, at full quality, into a Google Drive folder: one folder per event, inside an `Event Photos` folder (named after `APP_NAME`). The live gallery, TV mode and ZIP downloads still use the normal storage, so they stay fast; Drive is the copy you keep.
+
+- A photo the host or its sender deletes goes to the Drive **bin** (restorable for 30 days). So does a deleted event's folder, once its 7 days to undo have passed.
+- Copies go one at a time. Google slows down an account that writes fast, so after a busy moment Drive can be some minutes behind the gallery. Anything that failed is tried again every 15 minutes.
+- The app can only see what it made itself (the `drive.file` permission). It can't read anything else in the Drive.
+- All events go to the one Drive you connect.
+
+### Set it up
+
+1. In [Google Cloud console](https://console.cloud.google.com/), create a project.
+2. **APIs & Services → Library**: enable **Google Drive API**.
+3. **APIs & Services → OAuth consent screen** (Google Auth Platform): choose **External**, give an app name and your email. Under **Data access**, add the scope `.../auth/drive.file`.
+4. Under **Audience**, press **Publish app** so its status is **In production**. While it says *Testing*, Google withdraws the permission after 7 days and copying stops. `drive.file` needs no review by Google, so publishing is immediate; when you sign in you'll see an "unverified app" notice, which is fine for your own app.
+5. **Clients → Create client**: type **Desktop app**. Copy its client ID and secret into `.env` as `GDRIVE_CLIENT_ID` and `GDRIVE_CLIENT_SECRET`.
+6. Run, in the project folder:
+
+```bash
+npm run drive:connect
+```
+
+   Sign in with the Google account whose Drive should hold the photos. It creates the folder and writes `GDRIVE_REFRESH_TOKEN` and `GDRIVE_FOLDER_ID` into `.env`. Run it again whenever Google stops accepting the permission (the worker log says so); it keeps the same folder.
+7. Restart the web app and the worker. Photos already in the app start being copied within 15 minutes, 100 per round.
+
+The free Google account has 15 GB, shared with Gmail and Google Photos. A full event can be larger: if the Drive fills up, the worker log says `The Google Drive is full` and copying waits until there is room. The app's own storage is unaffected.
 
 ## 3. Cloudflare R2
 

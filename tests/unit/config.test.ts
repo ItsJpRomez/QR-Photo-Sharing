@@ -48,6 +48,15 @@ describe('parseConfig', () => {
     expect(parseConfig(good).trustedProxyHops).toBe(0)
   })
 
+  test('copies to Google Drive only with all four Drive settings', () => {
+    const drive = { GDRIVE_CLIENT_ID: 'cid', GDRIVE_CLIENT_SECRET: 's', GDRIVE_REFRESH_TOKEN: 'r', GDRIVE_FOLDER_ID: 'f' }
+    expect(parseConfig(good).drive).toBeUndefined()
+    expect(parseConfig({ ...good, ...drive }).drive).toEqual({ clientId: 'cid', clientSecret: 's', refreshToken: 'r', folderId: 'f' })
+    expect(() => parseConfig({ ...good, ...drive, GDRIVE_REFRESH_TOKEN: '', GDRIVE_FOLDER_ID: undefined })).toThrow(
+      /GDRIVE_REFRESH_TOKEN, GDRIVE_FOLDER_ID.*drive-connect/,
+    )
+  })
+
   test('defaults the name and limits from the spec', () => {
     const c = parseConfig(good)
     expect(c.appName).toBe('Event Photos')
