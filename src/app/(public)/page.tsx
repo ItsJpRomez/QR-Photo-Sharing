@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { connection } from 'next/server'
-import type { CSSProperties } from 'react'
 import { config } from '@/config'
 import { ButtonLink } from '@/features/ui/button'
 import { Eyebrow, Wordmark } from '@/features/ui/chip'
@@ -20,29 +19,17 @@ const DETAILS = [
   ['Private by default', 'Location data is removed from every copy other guests see.'],
 ] as const
 
-// Tonal stand-ins until there are real event photos to show.
-const tone = (light: string, mid: string, deep: string): CSSProperties => ({
-  background: `radial-gradient(120% 80% at 30% 20%, ${light} 0%, transparent 60%), linear-gradient(160deg, ${mid} 10%, ${deep} 100%)`,
-})
-const TONES = {
-  amber: tone('#f3d29a', '#d9a066', '#9a5a2c'),
-  rose: tone('#f6d6d2', '#d9a3a0', '#a8676a'),
-  sky: tone('#cfe5ee', '#8fb8c9', '#3f6f86'),
-  sage: tone('#e2ead7', '#a9bb9a', '#5f7656'),
-  plum: tone('#e6cfe0', '#a7779a', '#5a3550'),
-  dusk: tone('#ffd9b0', '#b9776a', '#3d2a3a'),
-}
+// Photos in public/landing, cropped to twice the size they show at.
+const KINDS = [
+  ['Weddings', '/landing/wedding.webp'],
+  ['Birthdays', '/landing/birthday.webp'],
+  ['Company events', '/landing/company.webp'],
+  ['Parties', '/landing/party.webp'],
+  ['Conferences', '/landing/conference.webp'],
+] as const
 
-const KINDS: [string, CSSProperties][] = [
-  ['Weddings', TONES.amber],
-  ['Birthdays', TONES.rose],
-  ['Company events', TONES.sky],
-  ['Parties', TONES.plum],
-  ['Conferences', TONES.sage],
-]
-
-function Photo({ style, className }: { style: CSSProperties; className: string }) {
-  return <span aria-hidden className={`block shadow-chip ${className}`} style={style} />
+function Photo({ src, className, eager }: { src: string; className: string; eager?: boolean }) {
+  return <img src={src} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" className={`block bg-pine-wash object-cover shadow-chip ${className}`} />
 }
 
 /** One big photo, two small ones, someone adding more, and the card on the table. */
@@ -50,9 +37,9 @@ function HeroVisual() {
   const qr = qrSvg(config.appUrl, { dark: '#1d2a22' })
   return (
     <div aria-hidden className="relative mx-auto h-[410px] w-full max-w-[360px]">
-      <Photo style={TONES.amber} className="absolute top-0 left-0 h-[290px] w-[220px] rounded-[24px]" />
-      <Photo style={TONES.dusk} className="absolute top-[34px] right-0 h-[150px] w-[116px] rounded-[20px]" />
-      <Photo style={TONES.sage} className="absolute top-[194px] right-0 h-[150px] w-[116px] rounded-[20px]" />
+      <Photo src="/landing/hero-wedding.webp" eager className="absolute top-0 left-0 h-[290px] w-[220px] rounded-[24px]" />
+      <Photo src="/landing/hero-party.webp" eager className="absolute top-[34px] right-0 h-[150px] w-[116px] rounded-[20px]" />
+      <Photo src="/landing/hero-birthday.webp" eager className="absolute top-[194px] right-0 h-[150px] w-[116px] rounded-[20px]" />
       <span className="absolute top-4 left-3 flex items-center gap-2 rounded-full bg-sheet py-1.5 pr-3.5 pl-1.5 text-[13px] font-semibold shadow-chip">
         <span className="grid size-6 place-items-center rounded-full bg-peach font-display text-[10px] font-bold">KL</span>
         Kat added 12 photos
@@ -128,8 +115,9 @@ export default async function HomePage() {
           For every kind of gathering
         </h2>
         <ul className="no-scrollbar mt-5 flex gap-2.5 overflow-x-auto px-5 pb-2">
-          {KINDS.map(([label, style]) => (
-            <li key={label} className="relative h-[196px] w-[150px] shrink-0 overflow-hidden rounded-card" style={style}>
+          {KINDS.map(([label, src]) => (
+            <li key={label} className="relative h-[196px] w-[150px] shrink-0 overflow-hidden rounded-card">
+              <Photo src={src} className="absolute inset-0 size-full shadow-none" />
               <span className="absolute bottom-3 left-3 rounded-full bg-sheet px-3 py-1.5 font-display text-xs font-bold">{label}</span>
             </li>
           ))}
