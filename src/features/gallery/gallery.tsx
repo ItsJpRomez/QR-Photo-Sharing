@@ -87,14 +87,15 @@ export function Gallery({ event }: { event: OpenEventDto }) {
     <>
       <Hero name={event.name} welcome={event.welcome} coverUrl={event.coverUrl} accent={event.accent} />
       <Views event={event} trending={trending} />
-      <main className="pb-28">
+      {/* Room for the upload card and the button, so the last photos can scroll clear of them. */}
+      <main className="pb-44">
         {event.frozen && (
-          <p role="status" className="bg-plum-wash px-4 py-3 text-center font-semibold">
+          <p role="status" className="bg-pine-wash px-4 py-3 text-center font-semibold">
             Uploads are closed. You can still look through the photos.
           </p>
         )}
         {!event.frozen && event.full && (
-          <p role="status" className="bg-plum-wash px-4 py-3 text-center font-semibold">
+          <p role="status" className="bg-pine-wash px-4 py-3 text-center font-semibold">
             This gallery is full.
           </p>
         )}
@@ -123,7 +124,7 @@ export function Gallery({ event }: { event: OpenEventDto }) {
       </main>
       {live.held > 0 && (
         <div className="pointer-events-none fixed inset-x-0 top-20 z-20 grid justify-items-center">
-          <button type="button" className="pointer-events-auto min-h-11 rounded-full bg-flash px-6 font-bold text-ink" onClick={live.showHeld}>
+          <button type="button" className="pointer-events-auto min-h-11 rounded-full bg-clay px-6 font-bold text-white shadow-chip" onClick={live.showHeld}>
             {plural(live.held, 'new photo')}
           </button>
         </div>

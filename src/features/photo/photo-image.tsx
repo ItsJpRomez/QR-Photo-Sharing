@@ -51,10 +51,10 @@ export function PhotoImage({ photo, size, onStale, className, fit = 'cover' }: P
   }, [gaveUp, onStale, photo.id, url])
 
   if (!url) {
-    return <span className={cx('grid place-items-center bg-plum-wash p-2 text-center text-sm text-ink-soft', className)}>Getting it ready…</span>
+    return <span className={cx('grid place-items-center bg-pine-wash p-2 text-center text-sm text-ink-soft', className)}>Getting it ready…</span>
   }
   if (gaveUp) {
-    return <span className={cx('grid place-items-center bg-plum-wash p-2 text-center text-sm text-ink-soft', className)}>Couldn&apos;t load</span>
+    return <span className={cx('grid place-items-center bg-pine-wash p-2 text-center text-sm text-ink-soft', className)}>Couldn&apos;t load</span>
   }
   return (
     <img

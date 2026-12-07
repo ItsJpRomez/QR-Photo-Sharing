@@ -27,7 +27,7 @@ type Props = {
 
 const SWIPE_PX = 60
 const control =
-  'grid min-h-11 min-w-11 place-items-center rounded-full bg-white/15 px-4 font-semibold text-white hover:bg-white/30 disabled:opacity-40 focus-visible:outline-flash'
+  'grid min-h-11 min-w-11 place-items-center rounded-full bg-white/15 px-4 font-semibold text-white hover:bg-white/30 disabled:opacity-40 focus-visible:outline-peach'
 
 export function Viewer({ event, photo, previous, next, onMove, onClose, onStale }: Props) {
   const ref = useRef<HTMLDialogElement>(null)

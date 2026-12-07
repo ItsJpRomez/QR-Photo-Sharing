@@ -113,7 +113,7 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
   // Guessing wrong would make every guest share one PIN limit, or let them fake their address.
   if (!local && e.TRUSTED_PROXY_HOPS === undefined) throw new Error('Invalid configuration. TRUSTED_PROXY_HOPS is required in production.')
 
-  const appName = e.APP_NAME ?? 'Event Photos'
+  const appName = e.APP_NAME ?? 'gather'
   return {
     env: e.NODE_ENV,
     appName,

@@ -3,7 +3,7 @@ import { textOn } from '@/lib/color'
 type Props = { name: string; welcome: string; coverUrl: string | null; accent?: string }
 
 /** The event introduces itself: its photo if there is one, its color if not. */
-export function Hero({ name, welcome, coverUrl, accent = '#4a2370' }: Props) {
+export function Hero({ name, welcome, coverUrl, accent = '#1f3b2d' }: Props) {
   return (
     <header style={{ background: accent, color: textOn(accent) }}>
       {coverUrl && <img src={coverUrl} alt="" className="h-[38svh] max-h-[26rem] w-full object-cover" />}

@@ -17,7 +17,7 @@ type Props = {
   arrived?: ReadonlySet<string>
 }
 
-const GAP = 3
+const GAP = 6
 const columnsFor = (width: number) => (width < 560 ? 3 : width < 900 ? 4 : width < 1200 ? 5 : 6)
 
 const BADGE: Partial<Record<PhotoDto['status'], string>> = {
@@ -69,43 +69,48 @@ export function PhotoGrid({ photos, hasMore, loadMore, onOpen, onStale, arrived,
   }, [hasMore, lastRow, rows, loadMore])
 
   return (
-    <div ref={ref} className="relative mx-auto w-full max-w-6xl" style={{ height: virtual.getTotalSize() }}>
-      {items.map((row) => (
-        <div
-          key={row.key}
-          className="absolute inset-x-0 grid"
-          style={{
-            top: row.start - box.top,
-            height: side,
-            gap: GAP,
-            gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-          }}
-        >
-          {photos.slice(row.index * columns, (row.index + 1) * columns).map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              data-testid="tile"
-              data-photo={p.id}
-              aria-label={tileLabel(p)}
-              aria-pressed={selected?.has(p.id)}
-              onClick={() => onOpen(p.id)}
-              className="relative block overflow-hidden bg-line focus-visible:z-10"
-            >
-              <PhotoImage photo={p} size="thumb" onStale={onStale} className="absolute inset-0 size-full" />
-              {arrived?.has(p.id) && <span aria-hidden className="camera-flash absolute inset-0" />}
-              {selected?.has(p.id) && (
-                <span aria-hidden className="absolute inset-0 grid place-items-start border-4 border-flash bg-plum/40 p-1">
-                  <span className="grid size-6 place-items-center rounded-full bg-flash font-bold text-ink">✓</span>
-                </span>
-              )}
-              {BADGE[p.status] && (
-                <span className="absolute inset-x-0 bottom-0 bg-ink/85 px-1 py-0.5 text-xs font-semibold text-white">{BADGE[p.status]}</span>
-              )}
-            </button>
-          ))}
-        </div>
-      ))}
+    // The padding sits outside the measured box, so the tiles still fill exactly what's left.
+    <div className="mx-auto w-full max-w-6xl px-2 pt-2 sm:px-3 sm:pt-3">
+      <div ref={ref} className="relative w-full" style={{ height: virtual.getTotalSize() }}>
+        {items.map((row) => (
+          <div
+            key={row.key}
+            className="absolute inset-x-0 grid"
+            style={{
+              top: row.start - box.top,
+              height: side,
+              gap: GAP,
+              gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+            }}
+          >
+            {photos.slice(row.index * columns, (row.index + 1) * columns).map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                data-testid="tile"
+                data-photo={p.id}
+                aria-label={tileLabel(p)}
+                aria-pressed={selected?.has(p.id)}
+                onClick={() => onOpen(p.id)}
+                className="relative isolate block overflow-hidden rounded-xl bg-line focus-visible:z-10"
+              >
+                <PhotoImage photo={p} size="thumb" onStale={onStale} className="absolute inset-0 size-full" />
+                {arrived?.has(p.id) && <span aria-hidden className="camera-flash absolute inset-0" />}
+                {selected?.has(p.id) && (
+                  <span aria-hidden className="absolute inset-0 grid place-items-start rounded-xl border-4 border-clay bg-pine/40 p-1">
+                    <span className="grid size-6 place-items-center rounded-full bg-clay font-bold text-white">✓</span>
+                  </span>
+                )}
+                {BADGE[p.status] && (
+                  <span className="absolute inset-x-1.5 bottom-1.5 truncate rounded-full bg-ink/85 px-2 py-0.5 text-center text-xs font-semibold text-white">
+                    {BADGE[p.status]}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

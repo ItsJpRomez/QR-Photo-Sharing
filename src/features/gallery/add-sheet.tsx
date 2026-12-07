@@ -28,7 +28,7 @@ function Preview({ file }: { file: File }) {
     [file],
   )
   return (
-    <span className="relative block aspect-square overflow-hidden bg-plum-wash">
+    <span className="relative block aspect-square overflow-hidden bg-pine-wash">
       {!broken ? (
         <img ref={show} alt="" className="size-full object-cover" onError={() => setBroken(true)} />
       ) : (
@@ -56,7 +56,7 @@ function FileButton({ label, camera, onFiles }: { label: string; camera?: boolea
       />
       <label
         htmlFor={id}
-        className={cx(buttonClass({ variant: 'secondary' }), 'peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-plum')}
+        className={cx(buttonClass({ variant: 'secondary' }), 'peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-pine')}
       >
         {label}
       </label>
@@ -137,7 +137,7 @@ export function AddSheet({ event, onClose }: { event: OpenEventDto; onClose: () 
                 <Preview key={`${f.name}-${f.lastModified}-${i}`} file={f} />
               ))}
               {files.length > PREVIEWS && (
-                <span className="grid aspect-square place-items-center bg-plum-wash text-sm font-semibold">+{files.length - PREVIEWS}</span>
+                <span className="grid aspect-square place-items-center bg-pine-wash text-sm font-semibold">+{files.length - PREVIEWS}</span>
               )}
             </div>
           </div>
@@ -167,7 +167,7 @@ export function AddSheet({ event, onClose }: { event: OpenEventDto; onClose: () 
                     type="button"
                     aria-pressed={on}
                     onClick={() => setPicked((all) => (on ? all.filter((x) => x !== t) : [...all, t]))}
-                    className={cx('min-h-11 rounded-full border px-4 font-semibold', on ? 'border-plum bg-plum text-white' : 'border-line-strong')}
+                    className={cx('min-h-11 rounded-full border px-4 font-semibold', on ? 'border-pine bg-pine text-white' : 'border-line-strong')}
                   >
                     #{t}
                   </button>

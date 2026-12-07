@@ -2,7 +2,7 @@ import { useId, type ComponentProps, type ReactNode } from 'react'
 import { cx } from './cx'
 
 export const inputClass =
-  'block w-full min-h-11 rounded-control border border-line-strong bg-sheet px-3 py-2 text-base text-ink placeholder:text-ink-soft aria-invalid:border-danger'
+  'block w-full min-h-14 rounded-field bg-sheet px-4 py-3 text-base text-ink placeholder:text-ink-soft/80 focus-visible:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pine aria-invalid:ring-2 aria-invalid:ring-inset aria-invalid:ring-danger'
 
 type FieldProps = {
   label: string
@@ -16,11 +16,11 @@ export function Field({ label, hint, error, children }: FieldProps) {
   const described = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(' ')
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="font-semibold">
+      <label htmlFor={id} className="font-display text-[13px] font-bold">
         {label}
       </label>
       {hint && (
-        <p id={`${id}-hint`} className="text-sm text-ink-soft">
+        <p id={`${id}-hint`} className="text-[13px] text-ink-soft">
           {hint}
         </p>
       )}
@@ -47,9 +47,9 @@ export function Select({ className, ...rest }: ComponentProps<'select'>) {
 }
 
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'ok' | 'danger'; children: ReactNode }) {
-  const look = { info: 'bg-plum-wash text-ink', ok: 'bg-ok-wash text-ok', danger: 'bg-danger-wash text-danger' }[tone]
+  const look = { info: 'bg-pine-wash text-ink', ok: 'bg-ok-wash text-ok', danger: 'bg-danger-wash text-danger' }[tone]
   return (
-    <div role={tone === 'danger' ? 'alert' : 'status'} className={cx('rounded-control px-4 py-3', look)}>
+    <div role={tone === 'danger' ? 'alert' : 'status'} className={cx('rounded-field px-4 py-3', look)}>
       {children}
     </div>
   )

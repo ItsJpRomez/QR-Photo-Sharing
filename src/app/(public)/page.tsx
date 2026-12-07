@@ -22,15 +22,15 @@ export default function HomePage() {
     style: 'classic',
     headline: 'Share your photos',
     subtext: 'Scan with your phone. No app needed.',
-    accent: '#4a2370',
+    accent: '#1f3b2d',
     url: config.appUrl,
   })
   return (
     <main>
-      <div className="bg-plum text-white">
+      <div className="bg-pine text-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4">
           <p className="font-display text-xl font-bold">{config.appName}</p>
-          <a href="/sign-in" className="rounded-control px-3 py-2 font-semibold underline focus-visible:outline-flash">
+          <a href="/sign-in" className="rounded-control px-3 py-2 font-semibold underline focus-visible:outline-peach">
             Sign in
           </a>
         </div>
@@ -40,7 +40,7 @@ export default function HomePage() {
             <p className="max-w-prose text-xl">
               Put one QR code on the tables. Guests scan it and add their photos, and everyone sees the event come together live.
             </p>
-            <ButtonLink href="/sign-up" className="!bg-flash !text-ink focus-visible:outline-white">
+            <ButtonLink href="/sign-up" className="!bg-clay !text-white focus-visible:outline-white">
               Create an event
             </ButtonLink>
           </div>
@@ -58,7 +58,7 @@ export default function HomePage() {
         <h2 className="text-3xl font-bold">How it goes</h2>
         <ol className="mt-8 grid gap-8 md:grid-cols-3">
           {STEPS.map(([title, text]) => (
-            <li key={title} className="border-t-4 border-flash pt-4">
+            <li key={title} className="border-t-4 border-clay pt-4">
               <h3 className="text-xl font-bold">{title}</h3>
               <p className="mt-2 text-ink-soft">{text}</p>
             </li>

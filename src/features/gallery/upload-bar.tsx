@@ -89,14 +89,19 @@ export function UploadBar({ eventId, code }: { eventId: string; code: string }) 
   const progress = items.reduce((sum, i) => sum + (i.settled || i.state === 'added' ? 1 : i.progress), 0) / items.length
   const expanded = open || failed
   return (
-    <section aria-label="Your uploads" className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-sheet border border-line bg-sheet text-ink">
+    <section
+      aria-label="Your uploads"
+      className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-sheet border border-line bg-sheet text-ink shadow-[0_10px_30px_-8px_rgb(43_27_61/0.3)]"
+    >
       {!done && <progress className="sr-only" aria-label="Upload progress" value={progress} max={1} />}
-      <div aria-hidden className="h-1.5 bg-line">
-        <div className="h-full origin-left bg-plum transition-transform" style={{ transform: `scaleX(${progress})` }} />
-      </div>
-      <div className="flex items-center justify-between gap-2 px-4 py-2">
-        <p role="status" className="font-semibold">
-          {queueSummary(items)}
+      <div className="flex items-center justify-between gap-2 py-2 pr-2 pl-4">
+        <p role="status" className="flex min-w-0 items-center gap-2 font-semibold">
+          {done && !failed && (
+            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-ok-wash text-sm text-ok">
+              ✓
+            </span>
+          )}
+          <span className="min-w-0">{queueSummary(items)}</span>
         </p>
         <div className="flex shrink-0">
           <Button variant="quiet" size="sm" aria-expanded={expanded} onClick={() => setOpen(!open)}>
@@ -109,6 +114,11 @@ export function UploadBar({ eventId, code }: { eventId: string; code: string }) 
           )}
         </div>
       </div>
+      {!done && (
+        <div aria-hidden className="mx-4 mb-3 h-1.5 overflow-hidden rounded-full bg-line-soft">
+          <div className="h-full origin-left rounded-full bg-clay transition-transform" style={{ transform: `scaleX(${progress})` }} />
+        </div>
+      )}
       {!done && items.some((i) => !i.persisted && !i.settled && i.state !== 'failed') && (
         <p className="px-4 pb-2 text-sm font-semibold text-danger">Don&apos;t close this page. Your phone is too full to keep these photos safe until they finish.</p>
       )}

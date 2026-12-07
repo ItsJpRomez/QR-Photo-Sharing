@@ -22,8 +22,8 @@ export function Views({ event, trending }: Props) {
   const { view, order, href } = useAddress()
   return (
     <div className="sticky top-0 z-10 border-b border-line bg-sheet">
-      <div className="mx-auto flex max-w-6xl items-center">
-        <nav aria-label="Views" className="flex flex-1 gap-1 overflow-x-auto px-2 py-2">
+      <div className="mx-auto flex max-w-6xl items-center gap-1 pr-2">
+        <nav aria-label="Views" className="no-scrollbar fade-end flex min-w-0 flex-1 gap-1 overflow-x-auto py-2 pr-8 pl-2">
           {viewList(event, trending).map((v) => {
             const current = v.view === view
             return (
@@ -37,8 +37,8 @@ export function Views({ event, trending }: Props) {
                 }}
                 aria-current={current ? 'true' : undefined}
                 className={cx(
-                  'grid min-h-11 shrink-0 place-items-center rounded-full px-4 font-semibold whitespace-nowrap',
-                  current ? 'bg-plum text-white' : 'text-ink hover:bg-plum-wash',
+                  'grid min-h-11 shrink-0 place-items-center rounded-full px-3.5 font-semibold whitespace-nowrap',
+                  current ? 'bg-pine text-white' : 'text-ink hover:bg-pine-wash',
                 )}
               >
                 {v.label}
@@ -58,7 +58,7 @@ function OrderPicker({ order, isDefault }: { order: string; isDefault: (o: strin
       aria-label="Order"
       value={order}
       onChange={(e) => setAddress({ order: isDefault(e.target.value) ? null : e.target.value })}
-      className="mr-2 min-h-11 max-w-32 shrink-0 rounded-control border border-line-strong bg-sheet pl-3 pr-8 text-sm sm:max-w-none"
+      className="min-h-11 shrink-0 rounded-full border border-line bg-paper pl-3.5 text-sm font-semibold text-ink"
     >
       <option value="newest">Newest</option>
       <option value="taken">Time taken</option>

@@ -36,7 +36,7 @@ export function HeartButton({ photo, disabled, className, heart }: Props) {
       aria-pressed={on}
       disabled={disabled}
       onClick={() => heart.mutate(!on)}
-      className={cx(className, 'grid-flow-col gap-2', on && '!bg-flash !text-ink')}
+      className={cx(className, 'grid-flow-col gap-2', on && '!bg-clay !text-white')}
     >
       <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
         <path d="M12 20.5 4.2 12.9a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z" strokeLinejoin="round" />

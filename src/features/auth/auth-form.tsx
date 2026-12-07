@@ -90,11 +90,11 @@ export function AuthForm({ mode, next, google }: { mode: Mode; next: string; goo
         </form.Subscribe>
       </form>
       <p className="flex flex-wrap gap-x-5 gap-y-2">
-        <Link className="font-semibold text-plum underline" href={`/${other}?next=${encodeURIComponent(next)}`}>
+        <Link className="font-semibold text-clay underline" href={`/${other}?next=${encodeURIComponent(next)}`}>
           {mode === 'sign-up' ? 'I already have an account' : 'Create a host account'}
         </Link>
         {mode === 'sign-in' && (
-          <Link className="font-semibold text-plum underline" href="/reset">
+          <Link className="font-semibold text-clay underline" href="/reset">
             Reset password
           </Link>
         )}

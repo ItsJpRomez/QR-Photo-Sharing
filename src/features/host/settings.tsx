@@ -127,7 +127,7 @@ function Cover({ event }: { event: HostEventDto }) {
             e.target.value = ''
           }}
         />
-        <label htmlFor={id} className={`${buttonClass({ variant: 'secondary' })} peer-focus-visible:outline-3 peer-focus-visible:outline-plum`}>
+        <label htmlFor={id} className={`${buttonClass({ variant: 'secondary' })} peer-focus-visible:outline-3 peer-focus-visible:outline-pine`}>
           {save.isPending ? 'Uploading…' : 'Choose cover photo'}
         </label>
         {event.coverUrl && (
@@ -250,7 +250,7 @@ function Access({ event }: { event: HostEventDto }) {
       </form>
       <div className="grid max-w-xl justify-items-start gap-2 pt-4">
         <p>
-          Event link: <a className="font-semibold text-plum underline" href={event.url}>{event.url}</a>
+          Event link: <a className="font-semibold text-clay underline" href={event.url}>{event.url}</a>
         </p>
         <Button variant="danger" onClick={() => setAsking(true)}>
           Replace link

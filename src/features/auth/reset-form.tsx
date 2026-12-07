@@ -57,7 +57,7 @@ export function ResetForm({ token, badLink }: { token?: string; badLink: boolean
           </Button>
         </form>
       )}
-      <Link className="font-semibold text-plum underline" href="/sign-in">
+      <Link className="font-semibold text-clay underline" href="/sign-in">
         Back to sign in
       </Link>
     </div>

@@ -85,7 +85,7 @@ export function ExportPage({ id }: { id: string }) {
                     {plural(x.status === 'ready' ? x.done : x.total, 'photo')}
                     {x.sizeBytes !== null && `, ${formatBytes(x.sizeBytes)}`}
                   </p>
-                  {isRunning(x) && <progress className="h-2 w-full accent-plum" aria-label="Download progress" value={x.done + x.failed} max={x.total} />}
+                  {isRunning(x) && <progress className="h-2 w-full accent-pine" aria-label="Download progress" value={x.done + x.failed} max={x.total} />}
                   <p className="text-sm text-ink-soft">
                     {x.status === 'ready' && x.expiresAt ? `Ready until ${when.format(new Date(x.expiresAt))}` : STATUS[x.status]}
                   </p>

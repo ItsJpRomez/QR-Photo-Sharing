@@ -27,7 +27,7 @@ export function CreateEvent() {
       eventDate: new Date().toISOString().slice(0, 10),
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       welcome: '',
-      accent: '#4a2370',
+      accent: '#1f3b2d',
       albums: '',
       tags: '',
       pin: '',

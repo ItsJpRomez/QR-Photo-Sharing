@@ -3,18 +3,19 @@ import type { ComponentProps } from 'react'
 import { cx } from './cx'
 
 const VARIANTS = {
-  primary: 'bg-plum text-white hover:bg-plum-deep disabled:bg-line-strong',
-  secondary: 'border border-line-strong bg-sheet text-ink hover:bg-plum-wash disabled:text-ink-soft disabled:bg-paper',
-  danger: 'border border-danger bg-sheet text-danger hover:bg-danger-wash disabled:text-ink-soft disabled:border-line',
-  quiet: 'text-plum hover:bg-plum-wash disabled:text-ink-soft',
+  primary: 'bg-pine text-paper shadow-cta hover:bg-pine-deep disabled:bg-line-strong disabled:shadow-none',
+  secondary: 'bg-sheet text-ink hover:bg-pine-wash disabled:text-ink-soft disabled:bg-sheet/60',
+  accent: 'bg-clay text-white hover:bg-[#9c4626] disabled:bg-line-strong',
+  danger: 'bg-transparent text-clay ring-2 ring-clay ring-inset hover:bg-clay-wash disabled:text-ink-soft disabled:ring-line',
+  quiet: 'text-clay hover:bg-clay-wash disabled:text-ink-soft',
 }
-const SIZES = { md: 'min-h-11 px-5 text-base', sm: 'min-h-9 px-3 text-sm' }
+const SIZES = { md: 'min-h-14 px-6 text-[17px] font-extrabold', sm: 'min-h-11 px-4 text-sm font-bold' }
 
 type Look = { variant?: keyof typeof VARIANTS; size?: keyof typeof SIZES }
 
 export function buttonClass({ variant = 'primary', size = 'md' }: Look = {}): string {
   return cx(
-    'inline-flex items-center justify-center gap-2 rounded-control font-semibold transition-colors',
+    'inline-flex items-center justify-center gap-2 rounded-control font-display transition-colors',
     VARIANTS[variant],
     SIZES[size],
   )

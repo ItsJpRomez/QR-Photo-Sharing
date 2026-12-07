@@ -57,7 +57,7 @@ export function EventShell({ initial, children }: { initial: HostEventDto; child
       <div>
         <h1 className="text-3xl font-bold">{event.name}</h1>
         <p className="text-ink-soft">
-          {formatDate(event.eventDate)}, <a className="font-semibold text-plum underline" href={`/e/${event.code}`}>open the gallery</a>
+          {formatDate(event.eventDate)}, <a className="font-semibold text-clay underline" href={`/e/${event.code}`}>open the gallery</a>
         </p>
       </div>
       {level !== 'ok' && (
@@ -78,7 +78,7 @@ export function EventShell({ initial, children }: { initial: HostEventDto; child
               aria-current={current ? 'page' : undefined}
               className={cx(
                 '-mb-px shrink-0 border-b-4 px-3 py-2 font-semibold',
-                current ? 'border-plum text-ink' : 'border-transparent text-ink-soft hover:text-ink',
+                current ? 'border-pine text-ink' : 'border-transparent text-ink-soft hover:text-ink',
               )}
             >
               {label}

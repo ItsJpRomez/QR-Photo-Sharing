@@ -23,7 +23,7 @@ export const eventInput = z.object({
   eventDate,
   timeZone,
   welcome: welcomeText.default(''),
-  accent: accentColor.default('#4a2370'),
+  accent: accentColor.default('#1f3b2d'),
   albums: z.array(albumName).max(30).default([]),
   tags: z.array(z.string().max(100)).max(20).default([]),
   pin: pin.nullable().default(null),

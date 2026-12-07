@@ -34,7 +34,7 @@ Copy `.env.example`. In production you need:
 
 ## Google Drive
 
-Optional. Every photo the app keeps is also copied, at full quality, into a Google Drive folder: one folder per event, inside an `Event Photos` folder (named after `APP_NAME`). The live gallery, TV mode and ZIP downloads still use the normal storage, so they stay fast; Drive is the copy you keep.
+Optional. Every photo the app keeps is also copied, at full quality, into a Google Drive folder: one folder per event, inside a folder named after `APP_NAME` (e.g. `gather`) when you first connect. The live gallery, TV mode and ZIP downloads still use the normal storage, so they stay fast; Drive is the copy you keep.
 
 - A photo the host or its sender deletes goes to the Drive **bin** (restorable for 30 days). So does a deleted event's folder, once its 7 days to undo have passed.
 - Copies go one at a time. Google slows down an account that writes fast, so after a busy moment Drive can be some minutes behind the gallery. Anything that failed is tried again every 15 minutes.
