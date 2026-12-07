@@ -10,10 +10,12 @@ import { Field, Input, Notice, Select, Textarea } from '@/features/ui/field'
 import { Group, Row } from '@/features/ui/group'
 import { Switch } from '@/features/ui/switch'
 import { api } from '@/lib/api'
+import { dateToZoned, zonedToDate } from '@/lib/zoned'
 import type { HostEventDto } from '@/modules/events/events'
 import type { EventPatch, SettingsPatch } from '@/modules/events/input'
 import { EVENT_KINDS, eventLook, KIND_LABEL, type EventKind, type TitleStyle } from '@/modules/events/look'
 import { COVER_ACCEPT, uploadCover } from './cover'
+import { closingTime } from './format'
 import { eventPath, hk, useEventChange, useHostEvent } from './queries'
 import { TimeZoneSelect } from './time-zone-select'
 
@@ -234,23 +236,106 @@ function Together({ event }: { event: HostEventDto }) {
   )
 }
 
+/** 2 am the night after the event, the usual end of a party. */
+function suggestedClose(event: HostEventDto): string {
+  const next = new Date(`${event.eventDate}T00:00:00Z`)
+  next.setUTCDate(next.getUTCDate() + 1)
+  return `${next.toISOString().slice(0, 10)}T02:00`
+}
+
 function WhenItEnds({ event }: { event: HostEventDto }) {
-  const freeze = useEventChange(event.id, (frozen: boolean) => api<HostEventDto>(eventPath(event.id, '/frozen'), { method: 'PUT', body: { frozen } }))
+  const [editing, setEditing] = useState(false)
+  const [local, setLocal] = useState(() => (event.closesAt ? dateToZoned(new Date(event.closesAt), event.timeZone) : suggestedClose(event)))
+  const [problem, setProblem] = useState<string>()
+  const schedule = useEventChange(event.id, (closesAt: string | null) =>
+    api<HostEventDto>(eventPath(event.id, '/closes'), { method: 'PUT', body: { closesAt } }),
+  )
+  const save = (value: string | null) => {
+    setProblem(undefined)
+    let closesAt: string | null = null
+    if (value) {
+      const at = zonedToDate(value, event.timeZone)
+      if (at.getTime() <= Date.now()) return setProblem('Choose a time that hasn’t passed yet.')
+      closesAt = at.toISOString()
+    }
+    schedule.mutate(closesAt, { onSuccess: () => setEditing(false) })
+  }
+  const zone = event.timeZone.replace(/_/g, ' ')
   return (
     <Group title="When it ends">
-      {freeze.error && (
-        <div className="py-3">
-          <Notice tone="danger">{freeze.error.message}</Notice>
-        </div>
+      {event.frozen ? (
+        <Row title="Uploads are closed" hint="Guests can look, but can’t add photos, hearts or comments." />
+      ) : (
+        <Row
+          title="Close uploads"
+          hint={event.closesAt ? `Automatically at ${closingTime(event.closesAt, event.timeZone)}` : 'Only when you close them'}
+          end={
+            !editing && (
+              <Button variant="quiet" size="sm" onClick={() => setEditing(true)}>
+                {event.closesAt ? 'Edit' : 'Set a time'}
+              </Button>
+            )
+          }
+        />
       )}
-      <Switch
-        label="Close uploads"
-        hint="Guests can still look at photos, but can't add photos, hearts or comments."
-        checked={event.frozen}
-        disabled={freeze.isPending}
-        onChange={(on) => freeze.mutate(on)}
-      />
+      {editing && !event.frozen && (
+        <form
+          className="grid gap-3 py-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            save(local)
+          }}
+        >
+          <Field label="Close uploads at" hint={`In the event’s time zone, ${zone}.`}>
+            {(p) => <Input {...p} required type="datetime-local" className={onPaper} value={local} onChange={(e) => setLocal(e.target.value)} />}
+          </Field>
+          {(problem ?? schedule.error?.message) && <Notice tone="danger">{problem ?? schedule.error!.message}</Notice>}
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" size="sm" disabled={schedule.isPending}>
+              Save time
+            </Button>
+            {event.closesAt && (
+              <Button variant="quiet" size="sm" disabled={schedule.isPending} onClick={() => save(null)}>
+                Don&rsquo;t close by itself
+              </Button>
+            )}
+            <Button variant="quiet" size="sm" onClick={() => setEditing(false)}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
     </Group>
+  )
+}
+
+/** The big switch at the bottom: close now, with a check first, or open again. */
+function CloseNow({ event }: { event: HostEventDto }) {
+  const [asking, setAsking] = useState(false)
+  const freeze = useEventChange(event.id, (frozen: boolean) => api<HostEventDto>(eventPath(event.id, '/frozen'), { method: 'PUT', body: { frozen } }))
+  return (
+    <div className="grid gap-2">
+      {freeze.error && <Notice tone="danger">{freeze.error.message}</Notice>}
+      {event.frozen ? (
+        <Button variant="secondary" disabled={freeze.isPending} onClick={() => freeze.mutate(false)}>
+          Reopen uploads
+        </Button>
+      ) : (
+        <Button variant="danger" onClick={() => setAsking(true)}>
+          Close uploads now
+        </Button>
+      )}
+      <ConfirmDialog
+        open={asking}
+        title="Close uploads now?"
+        confirm="Close uploads"
+        busy={freeze.isPending}
+        onClose={() => setAsking(false)}
+        onConfirm={() => freeze.mutate(true, { onSettled: () => setAsking(false) })}
+      >
+        <p>Guests can still look through the album, but can&rsquo;t add photos, hearts or comments. You can reopen it later.</p>
+      </ConfirmDialog>
+    </div>
   )
 }
 
@@ -392,6 +477,7 @@ export function Settings({ id }: { id: string }) {
       <Access event={event} />
       <Shared event={event} />
       <WhenItEnds event={event} />
+      <CloseNow event={event} />
       <Together event={event} />
       <Cover event={event} />
       <Details event={event} />

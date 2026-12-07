@@ -59,7 +59,7 @@ export const events = pgTable(
     /** The event's folder in Google Drive, once the first photo was copied there. */
     driveFolderId: text('drive_folder_id'),
     welcome: text('welcome').notNull().default(''),
-    accent: text('accent').notNull().default('#4a2370'),
+    accent: text('accent').notNull().default('#1f3b2d'),
     settings: jsonb('settings').$type<EventSettings>().notNull().default(DEFAULT_SETTINGS),
     pinHash: text('pin_hash'),
     pinVersion: integer('pin_version').notNull().default(0),
@@ -67,6 +67,8 @@ export const events = pgTable(
     /** Present only while the host shows the PIN on the TV. Encrypted. */
     tvPinEncrypted: text('tv_pin_encrypted'),
     frozenAt: at('frozen_at'),
+    /** When uploads close by themselves. Cleared once they have. */
+    closesAt: at('closes_at'),
     maxPhotos: integer('max_photos').notNull(),
     maxBytes: bytes('max_bytes').notNull(),
     usedPhotos: integer('used_photos').notNull().default(0),

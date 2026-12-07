@@ -40,7 +40,7 @@ test('a whole event, from sign-up to the downloaded archive', async ({ page, bro
 
   const [ana, ben] = [await newGuest(page, browser), await newGuest(page, browser)]
   for (const g of [ana, ben]) {
-    await g.goto(`/e/${event.code}`)
+    await g.goto(`/e/${event.code}?view=all`)
     await g.getByLabel('PIN').fill('4821')
     await g.getByRole('button', { name: 'Open gallery' }).click()
     await expect(g.getByText('Be the first to add a photo')).toBeVisible()
@@ -75,7 +75,8 @@ test('a whole event, from sign-up to the downloaded archive', async ({ page, bro
   await expect(tiles(ana)).toHaveCount(3, { timeout: 8000 })
 
   await page.goto(`/host/events/${event.id}/settings`)
-  await page.getByRole('switch', { name: 'Close uploads' }).click()
+  await page.getByRole('button', { name: 'Close uploads now' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close uploads' }).click()
   await expect(ana.getByText('Uploads are closed')).toBeVisible({ timeout: 8000 })
 
   await page.goto(`/host/events/${event.id}/export`)

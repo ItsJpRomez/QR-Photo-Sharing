@@ -12,6 +12,7 @@ import { api } from '@/lib/api'
 import type { HostEventDto } from '@/modules/events/events'
 import type { OpenEventDto } from '@/modules/events/view'
 import type { Operation } from '@/modules/photos/moderation'
+import { closingTime } from './format'
 import { useGalleryEvent } from './host-photos'
 import { eventPath, useEventChange, useHostEvent } from './queries'
 
@@ -98,7 +99,13 @@ function Controls({ host }: { host: HostEventDto }) {
       <Group>
         <Switch
           label={host.frozen ? 'Uploads are closed' : 'Uploads are open'}
-          hint={host.frozen ? 'Guests can look, but not add photos.' : 'Guests can add photos until you close them.'}
+          hint={
+            host.frozen
+              ? 'Guests can look, but not add photos.'
+              : host.closesAt
+                ? `Closing automatically ${closingTime(host.closesAt, host.timeZone)}`
+                : 'Guests can add photos until you close them.'
+          }
           checked={!host.frozen}
           disabled={freeze.isPending}
           onChange={(open) => freeze.mutate(!open)}

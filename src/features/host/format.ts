@@ -9,3 +9,8 @@ export function formatBytes(n: number): string {
 }
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`
+
+/** "Sat 13 Jun, 2:00 am", in the event's own time zone. */
+export function closingTime(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat(undefined, { timeZone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+}

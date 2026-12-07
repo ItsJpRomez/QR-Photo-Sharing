@@ -23,6 +23,10 @@ export type Unlocked = Exclude<Viewer, { kind: 'locked' }>
 export type View =
   | { kind: 'all' | 'hearted' | 'featured' | 'mine' | 'waiting' | 'hidden' | 'failed' }
   | { kind: 'album'; id: string }
+  /** Photos in no album. */
+  | { kind: 'loose' }
+  /** Photos one guest added. */
+  | { kind: 'guest'; id: string }
   | { kind: 'tag'; norm: string }
 
 export type PhotoDto = {
@@ -36,6 +40,7 @@ export type PhotoDto = {
   takenAt: string | null
   publishedAt: string | null
   uploader: string
+  uploaderId: string
   albumId: string | null
   tags: string[]
   featured: boolean
@@ -55,6 +60,11 @@ export function parseView(text: string): View | null {
   if (text.startsWith('album:')) {
     const id = text.slice(6)
     return z.uuid().safeParse(id).success ? { kind: 'album', id } : null
+  }
+  if (text === 'loose') return { kind: 'loose' }
+  if (text.startsWith('guest:')) {
+    const id = text.slice(6)
+    return z.uuid().safeParse(id).success ? { kind: 'guest', id } : null
   }
   if (text.startsWith('tag:')) return { kind: 'tag', norm: text.slice(4).toLowerCase() }
   const kind = SIMPLE.find((k) => k === text)
@@ -82,8 +92,13 @@ export function visibleTo(viewer: Unlocked): SQL {
   return or(eq(photos.status, 'live'), and(inArray(photos.status, UPLOADER_SEES), contributed(viewer.participantId)))!
 }
 
+/** Of what a person may see, what shows in lists: hosts don't see uploads still on their way or failed. */
+export function listedFor(viewer: Unlocked): SQL | undefined {
+  return viewer.kind === 'host' ? inArray(photos.status, HOST_LISTS) : undefined
+}
+
 function viewFilter(viewer: Unlocked, event: EventRow, view: View): SQL | undefined {
-  const listed = viewer.kind === 'host' ? inArray(photos.status, HOST_LISTS) : undefined
+  const listed = listedFor(viewer)
   switch (view.kind) {
     case 'all':
       return listed
@@ -93,6 +108,10 @@ function viewFilter(viewer: Unlocked, event: EventRow, view: View): SQL | undefi
       return and(contributed(viewer.participantId), listed)
     case 'album':
       return and(eq(photos.albumId, view.id), listed)
+    case 'loose':
+      return and(isNull(photos.albumId), listed)
+    case 'guest':
+      return and(eq(photos.participantId, view.id), listed)
     case 'hearted':
       if (!event.settings.hearts) throw new AppError('feature_off')
       return and(sql`${photos.heartCount} > 0`, listed)
@@ -117,7 +136,9 @@ function viewFilter(viewer: Unlocked, event: EventRow, view: View): SQL | undefi
 
 // Times are compared in whole microseconds, as Postgres keeps them; JavaScript dates would round them off.
 const micros = (column: SQL) => sql`(extract(epoch from ${column}) * 1000000)::bigint`
-const addedAt = micros(sql`coalesce(${photos.publishedAt}, ${photos.uploadedAt}, ${photos.reservedAt})`)
+/** When a photo joined the album, as far as anyone can tell. */
+export const joinedAt = sql`coalesce(${photos.publishedAt}, ${photos.uploadedAt}, ${photos.reservedAt})`
+const addedAt = micros(joinedAt)
 const takenAt = micros(sql`coalesce(${photos.takenAt}, ${photos.uploadedAt}, ${photos.reservedAt})`)
 
 function sorting(view: View, order: GalleryOrder): { first: SQL; second: SQL; ascending: boolean } {
@@ -250,6 +271,7 @@ async function toDtos(viewer: Unlocked, event: EventRow, rows: PhotoRow[]): Prom
         takenAt: p.takenAt?.toISOString() ?? null,
         publishedAt: p.publishedAt?.toISOString() ?? null,
         uploader: nameOf.get(p.participantId) || 'Guest',
+        uploaderId: p.participantId,
         albumId: p.albumId,
         tags: tagsOf.get(p.id)?.map((t) => t.display) ?? [],
         featured: p.featured,

@@ -25,7 +25,7 @@ const stored = (eventId: string) =>
 
 test('several photos with an album, a hashtag and a name', async ({ page, browser }) => {
   const { event, guest } = await eventWithGuest(page, browser, { albums: ['Dance floor'], tags: ['BrideSquad'] })
-  await guest.goto(`/e/${event.code}`)
+  await guest.goto(`/e/${event.code}?view=all`)
   await choose(guest, await pictures(5))
   const sheet = guest.getByRole('dialog', { name: 'Add 5 photos' })
   await expect(sheet.getByRole('button', { name: 'photo-1.jpg' })).toHaveAttribute('aria-pressed', 'true')

@@ -1,4 +1,4 @@
-import { eventWithGuest, hostApi, seedPhotos, test, tiles } from './helpers'
+import { eventWithGuest, hostApi, seedPhotos, test } from './helpers'
 
 // Pictures for a person to look at. Run with SHOTS=1.
 test.skip(!process.env.SHOTS, 'only on request')
@@ -9,12 +9,12 @@ test('gallery', async ({ page, browser }) => {
   for (const [w, h] of [[390, 844], [1280, 800]] as const) {
     await guest.setViewportSize({ width: w, height: h })
     await guest.goto(`/e/${event.code}`)
-    await tiles(guest).first().waitFor()
+    await guest.getByRole('heading', { name: 'Ceremony' }).waitFor()
     await guest.waitForLoadState('networkidle')
     await guest.screenshot({ path: `.superpowers/shots/gallery-${w}.png` })
   }
   await guest.setViewportSize({ width: 390, height: 844 })
-  await tiles(guest).first().click()
+  await guest.locator('[data-photo]').first().click()
   await guest.waitForTimeout(800)
   await guest.screenshot({ path: '.superpowers/shots/viewer-390.png' })
   await hostApi(page, 'PUT', `/api/host/events/${event.id}/pin`, { pin: '1234' })

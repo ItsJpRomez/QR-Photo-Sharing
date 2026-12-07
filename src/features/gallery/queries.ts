@@ -6,6 +6,7 @@ import { api } from '@/lib/api'
 import type { LockedEventDto, OpenEventDto } from '@/modules/events/view'
 import type { PhotoDto } from '@/modules/photos/query'
 import type { TrendingTag } from '@/modules/events/tags'
+import type { ContributorDto, MomentDto } from '@/modules/photos/people'
 import { patchPhotos, qk, type Fetched, type Page } from './cache'
 
 export type EventDto = LockedEventDto | OpenEventDto
@@ -23,9 +24,10 @@ export function useTrending(code: string) {
   })
 }
 
-export function usePhotos(code: string, view: string, order: string) {
+export function usePhotos(code: string, view: string, order: string, enabled = true) {
   return useInfiniteQuery({
     queryKey: qk.photos(code, view, order),
+    enabled,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => {
       const q = new URLSearchParams({ view })
@@ -34,6 +36,21 @@ export function usePhotos(code: string, view: string, order: string) {
       return api<Page>(eventApi(code, `/photos?${q}`))
     },
     getNextPageParam: (last) => last.next,
+  })
+}
+
+export function useContributors(code: string) {
+  return useQuery({
+    queryKey: qk.contributors(code),
+    queryFn: () => api<{ contributors: ContributorDto[] }>(eventApi(code, '/contributors')).then((r) => r.contributors),
+  })
+}
+
+export function useMoments(code: string, enabled: boolean) {
+  return useQuery({
+    queryKey: qk.moments(code),
+    enabled,
+    queryFn: () => api<{ moments: MomentDto[] }>(eventApi(code, '/moments')).then((r) => r.moments),
   })
 }
 

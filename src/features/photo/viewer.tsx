@@ -11,6 +11,7 @@ import { api } from '@/lib/api'
 import type { OpenEventDto } from '@/modules/events/view'
 import type { PhotoDto } from '@/modules/photos/query'
 import { Comments } from './comments'
+import { Avatar } from '@/features/gallery/people'
 import { useHeart } from './heart'
 import { HostTools } from './host-tools'
 import { PhotoImage } from './photo-image'
@@ -26,6 +27,8 @@ type Props = {
   onMove: (id: string) => void
   onClose: () => void
   onStale: (id: string) => void
+  /** A way to see everything this photo's sender added, when the list on screen can show it. */
+  sender?: { label: string; onShow: () => void }
 }
 
 const SWIPE_PX = 60
@@ -35,15 +38,10 @@ const tool =
   'inline-flex min-h-11 items-center justify-center rounded-full bg-sheet px-4 font-display text-sm font-bold text-ink hover:bg-pine-wash disabled:opacity-50'
 const timeOf = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 
-export const initials = (name: string) =>
-  name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('') || '?'
+/** "original, 12 MP": the full photo is kept, however small the copy on screen. */
+const sizeText = (p: PhotoDto) => (p.width && p.height ? `original, ${Math.max(1, Math.round((p.width * p.height) / 1e6))} MP` : null)
 
-export function Viewer({ event, photo, index = -1, loaded = 0, previous, next, onMove, onClose, onStale }: Props) {
+export function Viewer({ event, photo, index = -1, loaded = 0, previous, next, onMove, onClose, onStale, sender }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const client = useQueryClient()
   const [drag, setDrag] = useState<{ from: number; by: number } | null>(null)
@@ -180,15 +178,18 @@ export function Viewer({ event, photo, index = -1, loaded = 0, previous, next, o
             </p>
           )}
           <div className="flex items-center gap-3">
-            <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-peach font-display text-sm font-bold text-ink">
-              {initials(photo.uploader)}
-            </span>
-            <div className="min-w-0">
+            <Avatar id={photo.uploaderId} name={photo.uploader} className="size-11 text-sm" />
+            <div className="min-w-0 flex-1">
               <bdi className="block truncate font-display text-base font-bold">{photo.uploader}</bdi>
               <p className="text-[13px] text-ink-soft">
-                {[when && timeOf.format(new Date(when)), ...photo.tags.map((t) => `#${t}`)].filter(Boolean).join(' · ')}
+                {[when && timeOf.format(new Date(when)), sizeText(photo), ...photo.tags.map((t) => `#${t}`)].filter(Boolean).join(' · ')}
               </p>
             </div>
+            {sender && (
+              <button type="button" onClick={sender.onShow} className="min-h-11 shrink-0 rounded-control px-1 font-display text-sm font-bold text-clay hover:underline">
+                {sender.label}
+              </button>
+            )}
           </div>
           {(showHearts || photo.canDownload) && (
             <div className="grid auto-cols-fr grid-flow-col gap-2.5">

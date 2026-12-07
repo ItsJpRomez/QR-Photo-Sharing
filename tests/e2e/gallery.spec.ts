@@ -29,7 +29,7 @@ test('views and order are kept in the address', async ({ page, browser }) => {
   await seedPhotos(event.id, { count: 3 })
   await seedPhotos(event.id, { count: 2, album: 'Dance floor', tag: 'BrideSquad' })
   await seedPhotos(event.id, { count: 1, hearts: 4, featured: true })
-  await guest.goto(`/e/${event.code}`)
+  await guest.goto(`/e/${event.code}?view=all`)
   await expect(tiles(guest)).toHaveCount(6)
   const views = guest.getByRole('navigation', { name: 'Views' })
   await views.getByRole('link', { name: 'Dance floor' }).click()
@@ -81,7 +81,7 @@ test('500 photos scroll smoothly, with few on the page at once', async ({ page, 
 test('the photo viewer opens, moves, and closes', async ({ page, browser, browserName }) => {
   const { event, guest } = await eventWithGuest(page, browser, { albums: ['Dance floor'] })
   const [a, b] = await seedPhotos(event.id, { count: 3, album: 'Dance floor', tag: 'Fun', name: 'Ben' })
-  await guest.goto(`/e/${event.code}`)
+  await guest.goto(`/e/${event.code}?view=all`)
   await tiles(guest).first().click()
   const viewer = guest.getByRole('dialog', { name: 'Photo by Ben' })
   await expect(viewer).toBeVisible()
@@ -205,6 +205,10 @@ test('no accessibility problems on the gallery', async ({ page, browser }) => {
   const { event, guest } = await eventWithGuest(page, browser, { albums: ['Dance floor'] })
   await seedPhotos(event.id, { count: 4, tag: 'Fun' })
   await guest.goto(`/e/${event.code}`)
+  // With moments, the album opens grouped by them; these photos are in none.
+  await expect(guest.getByRole('heading', { name: 'Everything else' })).toBeVisible()
+  await expectAccessible(guest)
+  await guest.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: 'Everything' }).click()
   await expect(tiles(guest)).toHaveCount(4)
   await expectAccessible(guest)
 })
@@ -214,7 +218,7 @@ test('opens wide without sideways scrolling at any size', async ({ page, browser
   await seedPhotos(event.id, { count: 8 })
   for (const width of [320, 390, 768, 1280]) {
     await guest.setViewportSize({ width, height: 800 })
-    await guest.goto(`/e/${event.code}`)
+    await guest.goto(`/e/${event.code}?view=all`)
     await expect(tiles(guest)).toHaveCount(8)
     expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   }

@@ -29,7 +29,7 @@ test('approval: the sender waits, others see nothing, then it appears live', asy
 test('several photos at once, with the count in the question', async ({ page, browser }) => {
   const { event, guest } = await eventWithGuest(page, browser, { albums: ['Dance floor'] })
   await seedPhotos(event.id, { count: 5 })
-  await guest.goto(`/e/${event.code}`)
+  await guest.goto(`/e/${event.code}?view=all`)
   await expect(tiles(guest)).toHaveCount(5)
   await page.goto(`/host/events/${event.id}`)
   await page.getByRole('button', { name: 'Select' }).click()

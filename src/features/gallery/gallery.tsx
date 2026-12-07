@@ -13,11 +13,13 @@ import { Arrival, markArrived, useGreeting } from './arrival'
 import { Hero } from './hero'
 import { KIND_LABEL } from '@/modules/events/look'
 import { PhotoGrid } from './photo-grid'
-import { usePhoto, usePhotos, useRefreshPhotos, useTrending } from './queries'
+import { Moments } from './moments'
+import { ContributorsRow, firstName } from './people'
+import { useContributors, usePhoto, usePhotos, useRefreshPhotos, useTrending } from './queries'
 import { setAddress, useAddress } from './use-address'
 import { UploadBar } from './upload-bar'
 import { useLive } from './use-live'
-import { Views } from './views'
+import { defaultView, Views } from './views'
 
 const shortDate = (iso: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`))
 
@@ -35,9 +37,11 @@ function emptyText(view: string, canUpload: boolean): string {
 
 export function Gallery({ event }: { event: OpenEventDto }) {
   const { code } = event
-  const { view, order, photo: openId } = useAddress()
+  const { view, order, photo: openId } = useAddress(defaultView(event))
+  const byMoment = view === 'moments'
   const { data: trending = [] } = useTrending(code)
-  const photos = usePhotos(code, view, order)
+  const { data: people = [] } = useContributors(code)
+  const photos = usePhotos(code, view, order, !byMoment)
   const refresh = useRefreshPhotos(code)
   const live = useLive({ event, view, order })
   const [files, setFiles] = useState<File[] | null>(null)
@@ -143,6 +147,17 @@ export function Gallery({ event }: { event: OpenEventDto }) {
   }
 
   const { photos: count, guests } = event.stats
+  const sender = open && people.find((p) => p.id === open.uploaderId)
+  const senderLink =
+    sender && sender.count > 1 && view !== `guest:${sender.id}`
+      ? {
+          label: `${firstName(sender.name)}’s ${sender.count} photos`,
+          onShow: () => {
+            pushed.current = false
+            setAddress({ photo: null, view: `guest:${sender.id}` })
+          },
+        }
+      : undefined
   return (
     <>
       <Hero
@@ -155,7 +170,8 @@ export function Gallery({ event }: { event: OpenEventDto }) {
         footnote={count > 0 ? `${plural(count, 'photo')} from ${plural(guests, 'guest')}` : undefined}
       />
       {event.welcome && <p className="mx-auto max-w-6xl px-5 pt-4 text-[15px] whitespace-pre-line text-ink-soft">{event.welcome}</p>}
-      <Views event={event} trending={trending} />
+      <ContributorsRow people={people} current={view.startsWith('guest:') ? view.slice(6) : null} />
+      <Views event={event} trending={trending} people={people} />
       {/* Room for the upload card and the button, so the last photos can scroll clear of them. */}
       <main className="pb-48">
         {event.frozen && (
@@ -168,7 +184,8 @@ export function Gallery({ event }: { event: OpenEventDto }) {
             This album is full.
           </p>
         )}
-        {photos.error && (
+        {byMoment && <Moments code={code} onOpen={openPhoto} onStale={refresh} empty={emptyText('all', event.canUpload)} />}
+        {!byMoment && photos.error && (
           <div className="mx-auto grid max-w-md gap-3 p-6">
             <Notice tone="danger">{photos.error.message}</Notice>
             <Button variant="secondary" onClick={() => photos.refetch()}>
@@ -176,15 +193,15 @@ export function Gallery({ event }: { event: OpenEventDto }) {
             </Button>
           </div>
         )}
-        {photos.isPending && (
+        {!byMoment && photos.isPending && (
           <p role="status" className="p-8 text-center text-ink-soft">
             Loading photos…
           </p>
         )}
-        {photos.data && list.length === 0 && (
+        {!byMoment && photos.data && list.length === 0 && (
           <p className="px-6 py-16 text-center font-display text-2xl font-extrabold text-balance">{emptyText(view, event.canUpload)}</p>
         )}
-        <PhotoGrid photos={list} hasMore={hasNextPage} loadMore={loadMore} onOpen={openPhoto} onStale={refresh} arrived={live.arrived} />
+        {!byMoment && <PhotoGrid photos={list} hasMore={hasNextPage} loadMore={loadMore} onOpen={openPhoto} onStale={refresh} arrived={live.arrived} />}
         {isFetchingNextPage && (
           <p role="status" className="p-4 text-center text-ink-soft">
             Loading more…
@@ -232,6 +249,7 @@ export function Gallery({ event }: { event: OpenEventDto }) {
           onMove={(id) => setAddress({ photo: id })}
           onClose={closePhoto}
           onStale={refresh}
+          sender={senderLink}
         />
       )}
     </>
