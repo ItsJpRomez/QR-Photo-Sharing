@@ -17,8 +17,8 @@ type Props = {
   arrived?: ReadonlySet<string>
 }
 
-const GAP = 6
-const columnsFor = (width: number) => (width < 560 ? 3 : width < 900 ? 4 : width < 1200 ? 5 : 6)
+const GAP = 4
+const columnsFor = (width: number) => (width < 480 ? 2 : width < 720 ? 3 : width < 960 ? 4 : width < 1200 ? 5 : 6)
 
 const BADGE: Partial<Record<PhotoDto['status'], string>> = {
   pending: 'Waiting for host',
@@ -70,7 +70,7 @@ export function PhotoGrid({ photos, hasMore, loadMore, onOpen, onStale, arrived,
 
   return (
     // The padding sits outside the measured box, so the tiles still fill exactly what's left.
-    <div className="mx-auto w-full max-w-6xl px-2 pt-2 sm:px-3 sm:pt-3">
+    <div className="mx-auto w-full max-w-6xl px-4 pt-1">
       <div ref={ref} className="relative w-full" style={{ height: virtual.getTotalSize() }}>
         {items.map((row) => (
           <div
@@ -92,13 +92,13 @@ export function PhotoGrid({ photos, hasMore, loadMore, onOpen, onStale, arrived,
                 aria-label={tileLabel(p)}
                 aria-pressed={selected?.has(p.id)}
                 onClick={() => onOpen(p.id)}
-                className="relative isolate block overflow-hidden rounded-xl bg-line focus-visible:z-10"
+                className="relative isolate block overflow-hidden rounded-[14px] bg-pine-wash focus-visible:z-10"
               >
                 <PhotoImage photo={p} size="thumb" onStale={onStale} className="absolute inset-0 size-full" />
                 {arrived?.has(p.id) && <span aria-hidden className="camera-flash absolute inset-0" />}
                 {selected?.has(p.id) && (
-                  <span aria-hidden className="absolute inset-0 grid place-items-start rounded-xl border-4 border-clay bg-pine/40 p-1">
-                    <span className="grid size-6 place-items-center rounded-full bg-clay font-bold text-white">✓</span>
+                  <span aria-hidden className="absolute inset-0 grid place-items-start justify-end rounded-[14px] bg-pine/30 p-2 ring-3 ring-clay ring-inset">
+                    <span className="grid size-6 place-items-center rounded-full bg-clay text-sm font-bold text-white ring-2 ring-white">✓</span>
                   </span>
                 )}
                 {BADGE[p.status] && (

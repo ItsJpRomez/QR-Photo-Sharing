@@ -174,6 +174,8 @@ function Photos({ id, event, waiting }: { id: string; event: OpenEventDto; waiti
         <Viewer
           event={event}
           photo={list[at]}
+          index={at}
+          loaded={list.length}
           previous={list[at - 1]?.id ?? null}
           next={list[at + 1]?.id ?? null}
           onMove={setOpenId}

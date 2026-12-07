@@ -26,10 +26,9 @@ async function unzip(file: string): Promise<Map<string, string>> {
 }
 
 async function add(guest: Page, files: string[], name: string, after: RegExp) {
-  await guest.getByRole('button', { name: 'Add photos' }).click()
-  await guest.getByLabel('Choose from library').setInputFiles(files.map((f) => `tests/fixtures/${f}`))
-  await guest.getByLabel('Your first name').fill(name)
-  await guest.getByRole('button', { name: /^Upload \d/ }).click()
+  await guest.getByLabel('Choose photos').setInputFiles(files.map((f) => `tests/fixtures/${f}`))
+  await guest.getByLabel('Your name').fill(name)
+  await guest.getByRole('button', { name: /^Add \d+ photos?$/ }).click()
   await expect(guest.getByText(after)).toBeVisible({ timeout: 40_000 })
 }
 
@@ -57,14 +56,14 @@ test('a whole event, from sign-up to the downloaded archive', async ({ page, bro
   await expect(tiles(ben)).toHaveCount(4, { timeout: 10_000 })
 
   await tiles(ben).first().click()
-  await ben.getByRole('button', { name: /^Heart/ }).click()
+  await ben.getByRole('button', { name: /^(Love it|Loved)$/ }).click()
   await ben.getByRole('button', { name: /^Comments/ }).click()
   await ben.getByLabel('Add a comment').fill('Beautiful!')
   await ben.getByRole('button', { name: 'Post comment' }).click()
   await expect(ben.getByText('Beautiful!')).toBeVisible()
   const hearted = await ben.evaluate(() => new URLSearchParams(location.search).get('photo'))
   await ana.locator(`[data-photo="${hearted}"]`).click()
-  await expect(ana.getByRole('button', { name: /^Heart/ })).toHaveText(/1/, { timeout: 8000 })
+  await expect(ana.getByTestId('hearts')).toHaveText(/1/, { timeout: 8000 })
   await ana.getByRole('button', { name: /^Comments/ }).click()
   await expect(ana.getByText('Beautiful!')).toBeVisible()
   for (const g of [ana, ben]) await g.getByRole('button', { name: 'Close' }).click()

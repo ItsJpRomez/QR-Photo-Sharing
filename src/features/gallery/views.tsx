@@ -1,6 +1,6 @@
 'use client'
 
-import { cx } from '@/features/ui/cx'
+import { chipClass } from '@/features/ui/chip'
 import type { TrendingTag } from '@/modules/events/tags'
 import type { OpenEventDto } from '@/modules/events/view'
 import { setAddress, useAddress } from './use-address'
@@ -9,21 +9,23 @@ type Props = { event: OpenEventDto; trending: TrendingTag[] }
 
 export function viewList(event: OpenEventDto, trending: TrendingTag[]): { view: string; label: string }[] {
   return [
-    { view: 'all', label: 'All photos' },
+    { view: 'all', label: 'Everything' },
+    ...(event.features.hearts ? [{ view: 'hearted', label: 'Loved' }] : []),
+    { view: 'mine', label: 'Yours' },
     ...event.albums.map((a) => ({ view: `album:${a.id}`, label: a.name })),
-    ...trending.slice(0, 8).map((t) => ({ view: `tag:${t.norm}`, label: `#${t.display}` })),
-    ...(event.features.hearts ? [{ view: 'hearted', label: 'Most hearted' }] : []),
     { view: 'featured', label: 'Featured' },
-    { view: 'mine', label: 'My photos' },
+    ...trending.slice(0, 8).map((t) => ({ view: `tag:${t.norm}`, label: `#${t.display}` })),
   ]
 }
+
+const ORDERS = { newest: 'Newest', taken: 'Time taken', featured: 'Featured first' } as const
 
 export function Views({ event, trending }: Props) {
   const { view, order, href } = useAddress()
   return (
-    <div className="sticky top-0 z-10 border-b border-line bg-sheet">
-      <div className="mx-auto flex max-w-6xl items-center gap-1 pr-2">
-        <nav aria-label="Views" className="no-scrollbar fade-end flex min-w-0 flex-1 gap-1 overflow-x-auto py-2 pr-8 pl-2">
+    <div className="sticky top-0 z-10 bg-paper/95 backdrop-blur-sm">
+      <div className="mx-auto flex max-w-6xl items-center gap-1 pr-3">
+        <nav aria-label="Views" className="no-scrollbar fade-end flex min-w-0 flex-1 gap-2 overflow-x-auto py-3 pr-8 pl-4">
           {viewList(event, trending).map((v) => {
             const current = v.view === view
             return (
@@ -36,10 +38,7 @@ export function Views({ event, trending }: Props) {
                   setAddress({ view: v.view === 'all' ? null : v.view })
                 }}
                 aria-current={current ? 'true' : undefined}
-                className={cx(
-                  'grid min-h-11 shrink-0 place-items-center rounded-full px-3.5 font-semibold whitespace-nowrap',
-                  current ? 'bg-pine text-white' : 'text-ink hover:bg-pine-wash',
-                )}
+                className={chipClass(current)}
               >
                 {v.label}
               </a>
@@ -52,17 +51,26 @@ export function Views({ event, trending }: Props) {
   )
 }
 
+/** A small text button. The select sits over the label, so the phone's own picker opens. */
 function OrderPicker({ order, isDefault }: { order: string; isDefault: (o: string) => boolean }) {
   return (
-    <select
-      aria-label="Order"
-      value={order}
-      onChange={(e) => setAddress({ order: isDefault(e.target.value) ? null : e.target.value })}
-      className="min-h-11 shrink-0 rounded-full border border-line bg-paper pl-3.5 text-sm font-semibold text-ink"
-    >
-      <option value="newest">Newest</option>
-      <option value="taken">Time taken</option>
-      <option value="featured">Featured first</option>
-    </select>
+    <label className="relative flex min-h-11 shrink-0 items-center gap-1 rounded-full px-2 font-display text-sm font-bold text-ink-soft focus-within:outline-3 focus-within:outline-pine hover:text-ink">
+      {ORDERS[order as keyof typeof ORDERS] ?? 'Order'}
+      <svg aria-hidden viewBox="0 0 12 8" className="size-2.5">
+        <path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" strokeWidth="2" />
+      </svg>
+      <select
+        aria-label="Order"
+        value={order}
+        onChange={(e) => setAddress({ order: isDefault(e.target.value) ? null : e.target.value })}
+        className="absolute inset-0 cursor-pointer opacity-0"
+      >
+        {Object.entries(ORDERS).map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }

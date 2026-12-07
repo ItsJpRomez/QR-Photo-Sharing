@@ -25,7 +25,7 @@ export function HostTools({ event, photo, className }: Props) {
   return (
     <>
       {change.error && (
-        <p role="alert" className="w-full rounded-control bg-danger px-3 py-2">
+        <p role="alert" className="w-full rounded-field bg-danger px-3 py-2 text-white">
           {change.error.message}
         </p>
       )}
@@ -36,7 +36,7 @@ export function HostTools({ event, photo, className }: Props) {
       {event.albums.length > 0 && (
         <select
           aria-label="Album"
-          className={`${className} !bg-black !pr-9 text-white`}
+          className={`${className} !pr-9`}
           value={photo.albumId ?? ''}
           disabled={change.isPending}
           onChange={(e) => change.mutate({ kind: 'move', albumId: e.target.value || null })}

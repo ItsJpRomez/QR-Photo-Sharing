@@ -9,9 +9,8 @@ const loaded = (tv: Page) => shown(tv).evaluate((i) => (i as HTMLImageElement).n
 
 async function addPhoto(guest: Page) {
   const buffer = await sharp({ create: { width: 500, height: 400, channels: 3, background: '#3a9' } }).withExifMerge({ IFD0: { ImageDescription: crypto.randomUUID() } }).jpeg().toBuffer()
-  await guest.getByRole('button', { name: 'Add photos' }).click()
-  await guest.getByLabel('Choose from library').setInputFiles([{ name: 'new.jpg', mimeType: 'image/jpeg', buffer }])
-  await guest.getByRole('button', { name: 'Upload 1 photo' }).click()
+  await guest.getByLabel('Choose photos').setInputFiles([{ name: 'new.jpg', mimeType: 'image/jpeg', buffer }])
+  await guest.getByRole('button', { name: 'Add 1 photo' }).click()
 }
 
 test('with no photos yet it invites the first one', async ({ page, browser }) => {

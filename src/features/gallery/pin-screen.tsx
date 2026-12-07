@@ -23,7 +23,8 @@ export function PinScreen({ code, event }: { code: string; event: LockedEventDto
   })
   return (
     <main>
-      <Hero name={event.name} welcome={event.welcome} coverUrl={event.coverUrl} />
+      <Hero name={event.name} coverUrl={event.coverUrl} footnote="This album is protected with a PIN." />
+      {event.welcome && <p className="mx-auto max-w-sm px-5 pt-6 text-[17px] whitespace-pre-line text-ink-soft">{event.welcome}</p>}
       <form
         className="mx-auto grid max-w-sm gap-4 px-4 py-8"
         onSubmit={(e) => {

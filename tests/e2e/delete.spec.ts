@@ -28,7 +28,7 @@ test('the host is told before the limit, and guests at it', async ({ page, brows
   await query('update events set used_photos = 5000 where id = $1', [event.id])
   await guest.goto(`/e/${event.code}`)
   await expect(guest.getByText('This gallery is full.')).toBeVisible()
-  await expect(guest.getByRole('button', { name: 'Add photos' })).toHaveCount(0)
+  await expect(guest.getByRole('button', { name: 'Add your photos' })).toHaveCount(0)
 })
 
 test('an account is deleted with its password', async ({ page }) => {
