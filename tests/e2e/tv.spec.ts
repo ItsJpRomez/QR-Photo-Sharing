@@ -4,6 +4,7 @@ import { readQr } from '../helpers/qr'
 import { eventWithGuest, hostApi, newGuest, seedPhotos, test } from './helpers'
 
 const shown = (tv: Page) => tv.getByTestId('slide')
+const strip = (tv: Page) => tv.getByRole('list', { name: 'Newest photos' }).getByRole('listitem')
 const shownId = (tv: Page) => shown(tv).getAttribute('data-photo')
 const loaded = (tv: Page) => shown(tv).evaluate((i) => (i as HTMLImageElement).naturalWidth)
 
@@ -18,7 +19,7 @@ test('with no photos yet it invites the first one', async ({ page, browser }) =>
   await tv.setViewportSize({ width: 1280, height: 720 })
   await tv.goto(event.tvUrl)
   await expect(tv.getByRole('heading', { name: 'Ana & Marco' })).toBeVisible()
-  await expect(tv.getByText('Scan to add the first photo')).toBeVisible()
+  await expect(tv.getByText('Be the first to add one.')).toBeVisible()
   expect(await readQr(await tv.getByRole('img', { name: 'QR code' }).screenshot())).toBe(event.url)
 })
 
@@ -27,7 +28,7 @@ test('a new photo shows within ten seconds and goes within two of being hidden',
   await seedPhotos(event.id, { count: 2 })
   const tv = await newGuest(page, browser)
   await tv.setViewportSize({ width: 1280, height: 720 })
-  await hostApi(page, 'PATCH', `/api/host/events/${event.id}/settings`, { tv: { seconds: 3 } })
+  await hostApi(page, 'PATCH', `/api/host/events/${event.id}/settings`, { tv: { seconds: 3, showQr: false } })
   await tv.goto(event.tvUrl)
   await expect(shown(tv)).toBeVisible()
   const before = new Set([await shownId(tv)])
@@ -42,13 +43,28 @@ test('a new photo shows within ten seconds and goes within two of being hidden',
   await expect.poll(() => shownId(tv), { timeout: 2500 }).not.toBe(fresh)
 })
 
+test('the code screen shows the newest photos and the counts as they come in', async ({ page, browser }) => {
+  const { event, guest } = await eventWithGuest(page, browser)
+  await seedPhotos(event.id, { count: 2 })
+  const tv = await newGuest(page, browser)
+  await tv.setViewportSize({ width: 1280, height: 720 })
+  await tv.goto(event.tvUrl)
+  await expect(tv.getByText('Scan to add your photos.')).toBeVisible()
+  await expect(tv.getByText(/^2 so far, from \d+ of you\.$/)).toBeVisible()
+  await expect(strip(tv)).toHaveCount(2)
+  expect(await readQr(await tv.getByRole('img', { name: 'QR code' }).locator('..').screenshot())).toBe(event.url)
+  await guest.goto(`/e/${event.code}`)
+  await addPhoto(guest)
+  await expect(tv.getByText(/^3 so far, from \d+ of you\.$/)).toBeVisible({ timeout: 10_000 })
+  await expect(strip(tv)).toHaveCount(3)
+})
+
 test('names, album and QR follow the settings', async ({ page, browser }) => {
   const { event, guest: tv } = await eventWithGuest(page, browser, { albums: ['Dance floor'], pin: '4821' })
   await seedPhotos(event.id, { count: 1, name: 'Ben', album: 'Dance floor' })
   await tv.setViewportSize({ width: 1280, height: 720 })
   await tv.goto(event.tvUrl)
   await expect(tv.getByText('Ben')).toBeVisible()
-  await expect(tv.getByText('Dance floor')).toBeVisible()
   await expect(tv.getByRole('img', { name: 'QR code' })).toBeVisible()
   await expect(tv.getByText('4821')).toHaveCount(0)
   await page.goto(`/host/events/${event.id}/share`)
@@ -57,13 +73,17 @@ test('names, album and QR follow the settings', async ({ page, browser }) => {
   await page.getByRole('button', { name: 'Show PIN on the TV' }).click()
   await expect(tv.getByText('Ben')).toHaveCount(0, { timeout: 6000 })
   await expect(tv.getByText('4821')).toBeVisible({ timeout: 6000 })
+  // Without the code, the photos play full screen, with their album.
   await page.getByRole('switch', { name: 'Show QR code' }).click()
   await expect(tv.getByRole('img', { name: 'QR code' })).toHaveCount(0, { timeout: 6000 })
+  await expect(shown(tv)).toBeVisible()
+  await expect(tv.getByText('Dance floor')).toBeVisible()
+  await expect(tv.getByText('4821')).toBeVisible()
 })
 
 test('without a network it keeps going through the photos it has', async ({ page, browser }) => {
   const { event, guest: tv } = await eventWithGuest(page, browser)
-  await hostApi(page, 'PATCH', `/api/host/events/${event.id}/settings`, { tv: { seconds: 3 } })
+  await hostApi(page, 'PATCH', `/api/host/events/${event.id}/settings`, { tv: { seconds: 3, showQr: false } })
   await seedPhotos(event.id, { count: 3 })
   await tv.setViewportSize({ width: 1280, height: 720 })
   await tv.goto(event.tvUrl)
@@ -77,7 +97,7 @@ test('without a network it keeps going through the photos it has', async ({ page
 
 test('when the network drops before every photo has loaded, only loaded ones are shown', async ({ page, browser }) => {
   const { event, guest: tv } = await eventWithGuest(page, browser)
-  await hostApi(page, 'PATCH', `/api/host/events/${event.id}/settings`, { tv: { seconds: 3 } })
+  await hostApi(page, 'PATCH', `/api/host/events/${event.id}/settings`, { tv: { seconds: 3, showQr: false } })
   const ids = await seedPhotos(event.id, { count: 8 })
   const have = new Set(ids.slice(0, 2))
   // Everything but the first two never arrives.
@@ -97,6 +117,7 @@ test('when the network drops before every photo has loaded, only loaded ones are
 
 test('left on for hours, it asks for new image links', async ({ page, browser }) => {
   const { event, guest: tv } = await eventWithGuest(page, browser)
+  await hostApi(page, 'PATCH', `/api/host/events/${event.id}/settings`, { tv: { showQr: false } })
   await seedPhotos(event.id, { count: 2 })
   await tv.clock.install()
   await tv.setViewportSize({ width: 1280, height: 720 })
@@ -118,6 +139,7 @@ test('left on for hours, it asks for new image links', async ({ page, browser })
 
 test('a replaced link stops working on the screen itself', async ({ page, browser }) => {
   const { event, guest: tv } = await eventWithGuest(page, browser)
+  await hostApi(page, 'PATCH', `/api/host/events/${event.id}/settings`, { tv: { showQr: false } })
   await seedPhotos(event.id, { count: 1 })
   await tv.goto(event.tvUrl)
   await expect(shown(tv)).toBeVisible()
@@ -128,6 +150,7 @@ test('a replaced link stops working on the screen itself', async ({ page, browse
 
 test('with reduced motion there is no crossfade', async ({ page, browser }) => {
   const { event, guest: tv } = await eventWithGuest(page, browser)
+  await hostApi(page, 'PATCH', `/api/host/events/${event.id}/settings`, { tv: { showQr: false } })
   await seedPhotos(event.id, { count: 1 })
   await tv.emulateMedia({ reducedMotion: 'reduce' })
   await tv.goto(event.tvUrl)

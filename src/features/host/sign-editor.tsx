@@ -18,6 +18,7 @@ const SIZES: [SignSize, string][] = [
   ['screen', 'Screen, 1920 × 1080'],
 ]
 const STYLES: [SignStyle, string][] = [
+  ['gather', 'gather.'],
   ['classic', 'Classic'],
   ['modern', 'Modern'],
   ['bold', 'Bold'],
@@ -40,9 +41,9 @@ function fileName(res: Response, fallback: string): string {
 
 export function SignEditor({ event }: { event: HostEventDto }) {
   const [size, setSize] = useState<SignSize>('a6')
-  const [style, setStyle] = useState<SignStyle>('classic')
-  const [headline, setHeadline] = useState(event.name.length <= 60 ? event.name : 'Share your photos')
-  const [subtext, setSubtext] = useState('Scan to see and add photos. No app needed.')
+  const [style, setStyle] = useState<SignStyle>('gather')
+  const [headline, setHeadline] = useState('Share your photos')
+  const [subtext, setSubtext] = useState('Add what you captured to our album.')
   const [pin, setPin] = useState('')
   const [problem, setProblem] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -143,7 +144,7 @@ export function SignEditor({ event }: { event: HostEventDto }) {
             </Button>
           </div>
         </div>
-        <div className="grid place-items-center bg-line p-6">
+        <div className="grid place-items-center rounded-card bg-pine-wash p-6">
           {shown ? <img src={shown.url} alt="Sign preview" className="max-h-[32rem] shadow-[0_6px_18px_rgb(43_27_61/0.25)]" /> : <p role="status">Drawing the sign…</p>}
         </div>
       </div>

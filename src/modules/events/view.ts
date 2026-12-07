@@ -42,7 +42,8 @@ export async function lockedEvent(event: EventRow): Promise<LockedEventDto> {
   return { name: event.name, coverUrl: await coverUrl(event), welcome: event.welcome, pinRequired: true }
 }
 
-async function liveStats(eventId: string): Promise<{ photos: number; guests: number }> {
+/** How many photos are up, and from how many people. */
+export async function liveStats(eventId: string): Promise<{ photos: number; guests: number }> {
   const [row] = await db
     .select({ photos: count(), guests: countDistinct(photos.participantId) })
     .from(photos)

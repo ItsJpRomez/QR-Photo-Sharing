@@ -67,7 +67,10 @@ export function TvSettings({ event }: { event: HostEventDto }) {
       </Field>
       <div className="divide-y divide-line">
         <Switch label="Show names" checked={tv.showNames} disabled={busy} onChange={(showNames) => save.mutate({ showNames })} />
-        <Switch label="Show QR code" checked={tv.showQr} disabled={busy} onChange={(showQr) => save.mutate({ showQr })} />
+        <Switch
+          label="Show QR code"
+          hint="On: the code, with the newest photos below it. Off: photos full screen, one at a time."
+          checked={tv.showQr} disabled={busy} onChange={(showQr) => save.mutate({ showQr })} />
       </div>
       {event.hasPin &&
         (tv.showPin ? (
