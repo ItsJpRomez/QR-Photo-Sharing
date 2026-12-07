@@ -52,7 +52,7 @@ export function Comments({ event, photoId }: { event: OpenEventDto; photoId: str
   const problem = list.error ?? post.error ?? remove.error ?? hide.error
 
   return (
-    <section aria-label="Comments" className="grid gap-4 rounded-t-sheet bg-sheet p-4 text-ink">
+    <section aria-label="Comments" className="mx-auto grid w-full max-w-xl gap-4 px-5 pt-2 pb-10 text-ink">
       {problem && <Notice tone="danger">{problem.message}</Notice>}
       {list.data && items.length === 0 && <p className="text-ink-soft">{mayPost ? 'No comments yet. Say something nice.' : 'No comments.'}</p>}
       <ul className="grid gap-3">

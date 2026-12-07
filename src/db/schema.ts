@@ -16,6 +16,7 @@ import {
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 import { user } from './auth-schema'
+import type { EventKind, TitleStyle } from '../modules/events/look'
 
 const at = (name: string) => timestamp(name, { withTimezone: true })
 const id = () => uuid('id').primaryKey().defaultRandom()
@@ -24,6 +25,9 @@ const bytes = (name: string) => bigint(name, { mode: 'number' })
 export type GalleryOrder = 'newest' | 'taken' | 'featured'
 
 export type EventSettings = {
+  /** Missing on events made before these existed: read them through eventLook(). */
+  kind?: EventKind
+  titleStyle?: TitleStyle
   hearts: boolean
   comments: boolean
   guestDownloads: boolean
@@ -55,7 +59,7 @@ export const events = pgTable(
     /** The event's folder in Google Drive, once the first photo was copied there. */
     driveFolderId: text('drive_folder_id'),
     welcome: text('welcome').notNull().default(''),
-    accent: text('accent').notNull().default('#4a2370'),
+    accent: text('accent').notNull().default('#1f3b2d'),
     settings: jsonb('settings').$type<EventSettings>().notNull().default(DEFAULT_SETTINGS),
     pinHash: text('pin_hash'),
     pinVersion: integer('pin_version').notNull().default(0),
@@ -63,6 +67,8 @@ export const events = pgTable(
     /** Present only while the host shows the PIN on the TV. Encrypted. */
     tvPinEncrypted: text('tv_pin_encrypted'),
     frozenAt: at('frozen_at'),
+    /** When uploads close by themselves. Cleared once they have. */
+    closesAt: at('closes_at'),
     maxPhotos: integer('max_photos').notNull(),
     maxBytes: bytes('max_bytes').notNull(),
     usedPhotos: integer('used_photos').notNull().default(0),

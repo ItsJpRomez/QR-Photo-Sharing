@@ -4,9 +4,8 @@ import { eventWithGuest, expectAccessible, hostApi, newGuest, seedPhotos, test, 
 
 async function addPhoto(guest: Page, after: string) {
   const buffer = await sharp({ create: { width: 500, height: 400, channels: 3, background: '#a3c' } }).withExifMerge({ IFD0: { ImageDescription: crypto.randomUUID() } }).jpeg().toBuffer()
-  await guest.getByRole('button', { name: 'Add photos' }).click()
-  await guest.getByLabel('Choose from library').setInputFiles([{ name: 'new.jpg', mimeType: 'image/jpeg', buffer }])
-  await guest.getByRole('button', { name: 'Upload 1 photo' }).click()
+  await guest.getByLabel('Choose photos').setInputFiles([{ name: 'new.jpg', mimeType: 'image/jpeg', buffer }])
+  await guest.getByRole('button', { name: 'Add 1 photo' }).click()
   await expect(guest.getByText(after)).toBeVisible({ timeout: 20_000 })
 }
 
@@ -30,7 +29,7 @@ test('approval: the sender waits, others see nothing, then it appears live', asy
 test('several photos at once, with the count in the question', async ({ page, browser }) => {
   const { event, guest } = await eventWithGuest(page, browser, { albums: ['Dance floor'] })
   await seedPhotos(event.id, { count: 5 })
-  await guest.goto(`/e/${event.code}`)
+  await guest.goto(`/e/${event.code}?view=all`)
   await expect(tiles(guest)).toHaveCount(5)
   await page.goto(`/host/events/${event.id}`)
   await page.getByRole('button', { name: 'Select' }).click()
@@ -46,7 +45,7 @@ test('several photos at once, with the count in the question', async ({ page, br
   await page.getByLabel('Move to').selectOption('Dance floor')
   await guest.getByRole('link', { name: 'Dance floor' }).click()
   await expect(tiles(guest)).toHaveCount(2, { timeout: 6000 })
-  await guest.getByRole('link', { name: 'All photos' }).click()
+  await guest.getByRole('link', { name: 'Everything' }).click()
   await page.getByRole('button', { name: 'Select' }).click()
   for (const n of [2, 3, 4]) await tiles(page).nth(n).click()
   await page.getByRole('button', { name: 'Delete' }).click()

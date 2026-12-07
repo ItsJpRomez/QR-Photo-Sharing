@@ -29,7 +29,7 @@ test('views and order are kept in the address', async ({ page, browser }) => {
   await seedPhotos(event.id, { count: 3 })
   await seedPhotos(event.id, { count: 2, album: 'Dance floor', tag: 'BrideSquad' })
   await seedPhotos(event.id, { count: 1, hearts: 4, featured: true })
-  await guest.goto(`/e/${event.code}`)
+  await guest.goto(`/e/${event.code}?view=all`)
   await expect(tiles(guest)).toHaveCount(6)
   const views = guest.getByRole('navigation', { name: 'Views' })
   await views.getByRole('link', { name: 'Dance floor' }).click()
@@ -39,17 +39,17 @@ test('views and order are kept in the address', async ({ page, browser }) => {
   await expect(views.getByRole('link', { name: 'Dance floor' })).toHaveAttribute('aria-current', 'true')
   await views.getByRole('link', { name: '#BrideSquad' }).click()
   await expect(tiles(guest)).toHaveCount(2)
-  await views.getByRole('link', { name: 'Most hearted' }).click()
+  await views.getByRole('link', { name: 'Loved' }).click()
   await expect(tiles(guest)).toHaveCount(1)
   await views.getByRole('link', { name: 'Featured' }).click()
   await expect(tiles(guest)).toHaveCount(1)
-  await views.getByRole('link', { name: 'All photos' }).click()
+  await views.getByRole('link', { name: 'Everything' }).click()
   await guest.getByLabel('Order').selectOption('featured')
   await expect(guest).toHaveURL(/order=featured/)
   await hostApi(page, 'PATCH', `/api/host/events/${event.id}/settings`, { hearts: false })
   await guest.reload()
   await expect(tiles(guest)).toHaveCount(6)
-  await expect(views.getByRole('link', { name: 'Most hearted' })).toHaveCount(0)
+  await expect(views.getByRole('link', { name: 'Loved' })).toHaveCount(0)
 })
 
 test('500 photos scroll smoothly, with few on the page at once', async ({ page, browser }) => {
@@ -81,7 +81,7 @@ test('500 photos scroll smoothly, with few on the page at once', async ({ page, 
 test('the photo viewer opens, moves, and closes', async ({ page, browser, browserName }) => {
   const { event, guest } = await eventWithGuest(page, browser, { albums: ['Dance floor'] })
   const [a, b] = await seedPhotos(event.id, { count: 3, album: 'Dance floor', tag: 'Fun', name: 'Ben' })
-  await guest.goto(`/e/${event.code}`)
+  await guest.goto(`/e/${event.code}?view=all`)
   await tiles(guest).first().click()
   const viewer = guest.getByRole('dialog', { name: 'Photo by Ben' })
   await expect(viewer).toBeVisible()
@@ -120,13 +120,13 @@ test('a photo can be saved, unless the host says no', async ({ page, browser }) 
   await seedPhotos(event.id, { count: 1, name: 'Ben' })
   await guest.goto(`/e/${event.code}`)
   await tiles(guest).first().click()
-  const [download] = await Promise.all([guest.waitForEvent('download'), guest.getByRole('button', { name: 'Download' }).click()])
+  const [download] = await Promise.all([guest.waitForEvent('download'), guest.getByRole('button', { name: 'Save photo' }).click()])
   expect(download.suggestedFilename()).toMatch(/_Ben\.jpg$/)
   await expect(guest.getByRole('button', { name: 'Delete' })).toHaveCount(0)
   await hostApi(page, 'PATCH', `/api/host/events/${event.id}/settings`, { guestDownloads: false })
   await guest.reload()
   await expect(guest.getByRole('dialog')).toBeVisible()
-  await expect(guest.getByRole('button', { name: 'Download' })).toHaveCount(0)
+  await expect(guest.getByRole('button', { name: 'Save photo' })).toHaveCount(0)
 })
 
 test('guests may delete their own, with a word about clearing the browser', async ({ page, browser }) => {
@@ -145,11 +145,11 @@ test('guests may delete their own, with a word about clearing the browser', asyn
 test('a closed event says so and offers no upload', async ({ page, browser }) => {
   const { event, guest } = await eventWithGuest(page, browser)
   await guest.goto(`/e/${event.code}`)
-  await expect(guest.getByRole('button', { name: 'Add photos' })).toBeVisible()
+  await expect(guest.getByRole('button', { name: 'Add your photos' })).toBeVisible()
   await hostApi(page, 'PUT', `/api/host/events/${event.id}/frozen`, { frozen: true })
   await guest.reload()
   await expect(guest.getByText('Uploads are closed')).toBeVisible()
-  await expect(guest.getByRole('button', { name: 'Add photos' })).toHaveCount(0)
+  await expect(guest.getByRole('button', { name: 'Add your photos' })).toHaveCount(0)
 })
 
 test('expired image links are replaced, without endless retries', async ({ page, browser }) => {
@@ -205,6 +205,10 @@ test('no accessibility problems on the gallery', async ({ page, browser }) => {
   const { event, guest } = await eventWithGuest(page, browser, { albums: ['Dance floor'] })
   await seedPhotos(event.id, { count: 4, tag: 'Fun' })
   await guest.goto(`/e/${event.code}`)
+  // With moments, the album opens grouped by them; these photos are in none.
+  await expect(guest.getByRole('heading', { name: 'Everything else' })).toBeVisible()
+  await expectAccessible(guest)
+  await guest.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: 'Everything' }).click()
   await expect(tiles(guest)).toHaveCount(4)
   await expectAccessible(guest)
 })
@@ -214,7 +218,7 @@ test('opens wide without sideways scrolling at any size', async ({ page, browser
   await seedPhotos(event.id, { count: 8 })
   for (const width of [320, 390, 768, 1280]) {
     await guest.setViewportSize({ width, height: 800 })
-    await guest.goto(`/e/${event.code}`)
+    await guest.goto(`/e/${event.code}?view=all`)
     await expect(tiles(guest)).toHaveCount(8)
     expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   }

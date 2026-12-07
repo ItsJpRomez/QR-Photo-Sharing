@@ -2,11 +2,11 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
-import { textOn } from '@/lib/color'
+import { contrast } from '@/lib/color'
 import { api, ApiError } from '@/lib/api'
 import type { Outgoing } from '@/modules/live/hub'
 import type { TvDto } from '@/modules/tv/tv'
-import { current, empty, slidesReducer, upcoming, type TvPhoto } from './slides'
+import { current, empty, MAX_SLIDES, slidesReducer, upcoming, type TvPhoto } from './slides'
 
 /** Well within the time image links work. */
 const REFRESH_MS = 30 * 60_000
@@ -14,6 +14,11 @@ const POLL_MS = 15_000
 const RECONNECT_MS = 5000
 
 const qrUrl = (svg: string) => `data:image/svg+xml;base64,${btoa(svg)}`
+
+const PINE = '#1f3b2d'
+const PEACH = '#e9a07f'
+const CLAY = '#b4552f'
+const STRIP = 5
 
 const LOAD_MS = 5000
 const KEEP = 80
@@ -146,10 +151,15 @@ export function Tv({ token, initial }: { token: string; initial: TvDto }) {
     const receive = async (m: Outgoing) => {
       if (m.type !== 'photos') return m.type === 'event' || m.type === 'tv' || m.type === 'deleted' || m.type === 'access' ? refresh() : undefined
       try {
-        const { photos, gone } = await api<{ photos: TvPhoto[]; gone: string[] }>(`${path}?ids=${m.ids.join(',')}`)
+        const { photos, gone, stats } = await api<{ photos: TvPhoto[]; gone: string[]; stats: TvDto['stats'] }>(`${path}?ids=${m.ids.join(',')}`)
         for (const id of gone) pictures.drop(id)
         dispatch({ type: 'remove', ids: gone })
         dispatch({ type: 'add', photos: photos.toReversed() })
+        // The newest and the counts on the code screen follow along too.
+        const changed = new Set([...gone, ...photos.map((p) => p.id)])
+        client.setQueryData<TvDto>(['tv', token], (v) =>
+          v && { ...v, stats, photos: [...photos, ...v.photos.filter((p) => !changed.has(p.id))].slice(0, MAX_SLIDES) },
+        )
       } catch {
         // Caught up by the next refresh.
       }
@@ -182,11 +192,12 @@ export function Tv({ token, initial }: { token: string; initial: TvDto }) {
 
   if (ended) {
     return (
-      <main className="grid min-h-dvh place-items-center bg-black p-8 text-center text-white">
+      <main className="grid min-h-dvh place-items-center bg-pine p-8 text-center text-paper">
         <h1 className="text-4xl font-bold">This screen link was replaced. Open the new one from the host&apos;s Share page.</h1>
       </main>
     )
   }
+  if (view.qr) return <Board view={view} qr={view.qr} src={(p) => pictures.src(p)} onBroken={() => void client.invalidateQueries({ queryKey: ['tv', token] })} />
   if (!photo) return <Invitation view={view} />
   return (
     <main className="fixed inset-0 cursor-none overflow-hidden bg-black text-white">
@@ -198,16 +209,10 @@ export function Tv({ token, initial }: { token: string; initial: TvDto }) {
           {photo.album && <span className="truncate">{photo.album}</span>}
         </p>
       )}
-      {(view.qr || view.pin) && (
-        <div className="absolute right-[3vh] bottom-[3vh] grid justify-items-center gap-[1vh] rounded-control bg-white p-[1.5vh] text-black">
-          {view.qr && <img src={qrUrl(view.qr)} alt="QR code" className="size-[19vh]" />}
-          {view.qr && <p className="text-[2.2vh] font-bold">Add your photos</p>}
-          {view.pin && (
-            <p className="text-[2.6vh]">
-              PIN <strong>{view.pin}</strong>
-            </p>
-          )}
-        </div>
+      {view.pin && (
+        <p className="absolute right-[3vh] bottom-[3vh] rounded-control bg-black/70 px-[2vh] py-[1vh] font-mono text-[2.8vh]">
+          PIN <strong>{view.pin}</strong>
+        </p>
       )}
     </main>
   )
@@ -219,16 +224,74 @@ function Slide({ id, src, onBroken }: { id: string; src: string; onBroken: () =>
   return <img data-testid="slide" data-photo={id} src={first} alt="" className="tv-slide absolute inset-0 size-full object-contain" onError={onBroken} />
 }
 
+/** The code with the newest photos beneath it: what most venue screens show. */
+function Board({ view, qr, src, onBroken }: { view: TvDto; qr: string; src: (p: TvPhoto) => string; onBroken: () => void }) {
+  const eyebrow = contrast(view.accent, PINE) >= 3 ? view.accent : PEACH
+  const dot = contrast(view.accent, '#ffffff') >= 3 ? view.accent : CLAY
+  const newest = view.photos.slice(0, STRIP)
+  const { photos, guests } = view.stats
+  return (
+    <main className="fixed inset-0 grid cursor-none grid-cols-[1fr_37.5vw] overflow-hidden bg-pine text-paper">
+      <h1 className="sr-only">{view.name}</h1>
+      <div className="flex min-w-0 flex-col gap-[3.6vh] pt-[8.9vh] pl-[5vw]">
+        <p className="truncate font-mono text-[2.45vh] font-medium tracking-[0.18em] uppercase" style={{ color: eyebrow }}>
+          {view.name} · Live album
+        </p>
+        <p className="font-display text-[12.4vh] leading-[0.92] font-extrabold tracking-[-0.05em]">
+          Scan to add
+          <br />
+          your photos.
+        </p>
+        <p className="text-[4vh] leading-[1.4] text-mist">
+          {photos ? `${photos.toLocaleString('en')} so far, from ${guests.toLocaleString('en')} of you.` : 'Be the first to add one.'}
+        </p>
+        {view.pin && (
+          <p className="font-mono text-[3vh] text-mist">
+            PIN <strong className="text-paper">{view.pin}</strong>
+          </p>
+        )}
+      </div>
+      <div className="flex items-center justify-center pt-[6.7vh] pr-[5vw] pb-[26.7vh]">
+        <div className="relative rounded-[4.9vh] bg-white p-[1.5vh]">
+          <img src={qrUrl(qr)} alt="QR code" className="block size-[46vh]" />
+          <span
+            aria-hidden
+            className="absolute top-1/2 left-1/2 grid size-[8.9vh] -translate-1/2 place-items-center rounded-[2.2vh] bg-white font-display text-[4.2vh] font-extrabold text-ink"
+          >
+            <span>
+              g<span style={{ color: dot }}>.</span>
+            </span>
+          </span>
+        </div>
+      </div>
+      <ul aria-label="Newest photos" className="absolute inset-x-[5vw] bottom-[6.7vh] flex gap-[2.2vh]">
+        {newest.map((p) => (
+          <li key={p.id} className="tv-slide relative h-[21.3vh] min-w-0 flex-1 overflow-hidden rounded-[3.1vh] bg-pine-deep">
+            <img src={src(p)} alt="" className="size-full object-cover" onError={onBroken} />
+            {p.uploader && (
+              <bdi className="absolute bottom-[1.2vh] left-[1.2vh] max-w-[calc(100%-2.4vh)] truncate rounded-full bg-black/55 px-[1.4vh] py-[0.4vh] text-[2vh] font-semibold">
+                {p.uploader}
+              </bdi>
+            )}
+          </li>
+        ))}
+        {Array.from({ length: STRIP - newest.length }, (_, i) => (
+          <li key={`empty-${i}`} aria-hidden className="h-[21.3vh] flex-1 rounded-[3.1vh] bg-white/6" />
+        ))}
+      </ul>
+    </main>
+  )
+}
+
 function Invitation({ view }: { view: TvDto }) {
   return (
-    <main className="grid min-h-dvh place-items-center p-[5vh] text-center" style={{ background: view.accent, color: textOn(view.accent) }}>
+    <main className="grid min-h-dvh place-items-center bg-pine p-[5vh] text-center text-paper">
       <div className="grid justify-items-center gap-[4vh]">
-        <h1 className="text-[9vh] font-extrabold">{view.name}</h1>
-        {view.qr && <img src={qrUrl(view.qr)} alt="QR code" className="size-[45vh] bg-white" />}
-        <p className="text-[4vh]">{view.qr ? 'Scan to add the first photo' : 'Photos will appear here'}</p>
+        <h1 className="font-display text-[9vh] leading-none font-extrabold tracking-[-0.04em]">{view.name}</h1>
+        <p className="text-[4vh] text-mist">Photos will appear here</p>
         {view.pin && (
-          <p className="text-[4vh]">
-            PIN <strong>{view.pin}</strong>
+          <p className="font-mono text-[4vh] text-mist">
+            PIN <strong className="text-paper">{view.pin}</strong>
           </p>
         )}
       </div>

@@ -1,7 +1,10 @@
-import type { EventRow, GalleryOrder, ParticipantRow } from '@/db/schema'
+import { and, count, countDistinct, eq } from 'drizzle-orm'
+import { db } from '@/db/client'
+import { photos, type EventRow, type GalleryOrder, type ParticipantRow } from '@/db/schema'
 import { can, type Viewer } from '@/modules/access/can'
 import { storage } from '@/modules/storage'
 import { listAlbums } from './albums'
+import { eventLook, type EventKind, type TitleStyle } from './look'
 import { listSuggestedTags } from './tags'
 
 export type LockedEventDto = { name: string; coverUrl: string | null; welcome: string; pinRequired: true }
@@ -13,6 +16,12 @@ export type OpenEventDto = {
   coverUrl: string | null
   welcome: string
   accent: string
+  /** YYYY-MM-DD */
+  eventDate: string
+  kind: EventKind
+  titleStyle: TitleStyle
+  /** Photos everyone can see, and how many people added them. */
+  stats: { photos: number; guests: number }
   pinRequired: false
   hasPin: boolean
   features: { hearts: boolean; comments: boolean; downloads: boolean; approval: boolean }
@@ -33,8 +42,17 @@ export async function lockedEvent(event: EventRow): Promise<LockedEventDto> {
   return { name: event.name, coverUrl: await coverUrl(event), welcome: event.welcome, pinRequired: true }
 }
 
+/** How many photos are up, and from how many people. */
+export async function liveStats(eventId: string): Promise<{ photos: number; guests: number }> {
+  const [row] = await db
+    .select({ photos: count(), guests: countDistinct(photos.participantId) })
+    .from(photos)
+    .where(and(eq(photos.eventId, eventId), eq(photos.status, 'live')))
+  return { photos: row?.photos ?? 0, guests: row?.guests ?? 0 }
+}
+
 export async function openEvent(event: EventRow, viewer: Exclude<Viewer, { kind: 'locked' }>, me: ParticipantRow): Promise<OpenEventDto> {
-  const [albums, tags] = await Promise.all([listAlbums(event.id), listSuggestedTags(event.id)])
+  const [albums, tags, stats] = await Promise.all([listAlbums(event.id), listSuggestedTags(event.id), liveStats(event.id)])
   const full = event.usedPhotos >= event.maxPhotos || event.usedBytes >= event.maxBytes
   return {
     id: event.id,
@@ -43,6 +61,9 @@ export async function openEvent(event: EventRow, viewer: Exclude<Viewer, { kind:
     coverUrl: await coverUrl(event),
     welcome: event.welcome,
     accent: event.accent,
+    eventDate: event.eventDate,
+    ...eventLook(event),
+    stats,
     pinRequired: false,
     hasPin: event.pinHash !== null,
     features: {

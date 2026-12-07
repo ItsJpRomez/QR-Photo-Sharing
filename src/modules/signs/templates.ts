@@ -1,9 +1,9 @@
-import { textOn } from '@/lib/color'
+import { contrast, textOn } from '@/lib/color'
 import { qrColor, qrModules } from './qr'
 import { layoutText, type TextLayout, type Weight } from './text'
 
 export type SignSize = 'a6' | '4x6' | 'a4' | 'letter' | 'screen'
-export type SignStyle = 'classic' | 'modern' | 'bold'
+export type SignStyle = 'gather' | 'classic' | 'modern' | 'bold'
 export type SignOptions = {
   size: SignSize
   style: SignStyle
@@ -12,6 +12,10 @@ export type SignOptions = {
   accent: string
   url: string
   pin?: string
+  /** Shown small at the top of the gather style. */
+  eventName?: string
+  /** YYYY-MM-DD */
+  eventDate?: string
 }
 
 /** Pixels, at 300 per inch for paper. */
@@ -32,8 +36,8 @@ function shape(t: TextLayout, x: number, y: number, fill: string): string {
 }
 
 /** A QR code as large as fits, on white, with whole pixels per module so its edges stay sharp. */
-function qr(url: string, accent: string, b: Box, align: 'left' | 'center'): string {
-  const { size, path } = qrModules(url)
+function qr(url: string, accent: string, b: Box, align: 'left' | 'center', level: 'M' | 'Q' = 'M'): string {
+  const { size, path } = qrModules(url, level)
   const each = Math.floor(Math.min(b.w, b.h) / size)
   const side = each * size
   const x = Math.round(align === 'center' ? b.x + (b.w - side) / 2 : b.x)
@@ -75,6 +79,8 @@ function portrait(o: SignOptions, w: number, h: number): string {
   const page = { x: 0, y: 0, w, h }
   const inset = (by: number): Box => ({ x: by, y: by, w: w - by * 2, h: h - by * 2 })
   switch (o.style) {
+    case 'gather':
+      return gatherPortrait(o, w, h)
     case 'classic': {
       const line = unit * 0.045
       const edge = unit * 0.022
@@ -125,9 +131,135 @@ function landscape(o: SignOptions, w: number, h: number): string {
   return out + qr(o.url, o.accent, { x: split + pad / 2, y: pad, w: w - split - pad * 1.5, h: h - pad * 2 }, 'center')
 }
 
+const GATHER = { paper: '#fffdf9', ink: '#1d2a22', soft: '#5d6a61', pine: '#1f3b2d', mist: '#b9c7bd', peach: '#e9a07f' }
+
+const outline = (b: Box, stroke: string, width: number, r: number) =>
+  `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${r}" fill="none" stroke="${stroke}" stroke-width="${width}"/>`
+
+/** "AMELIA & JONAH · 14.06.27" */
+function eyebrowText(o: SignOptions, fallback: string): string {
+  const date = o.eventDate && /^\d{4}-\d{2}-\d{2}$/.test(o.eventDate) ? o.eventDate.slice(2).split('-').reverse().join('.') : ''
+  return [o.eventName?.trim(), date || fallback].filter(Boolean).join(' · ').toLocaleUpperCase('en')
+}
+
+const shortUrl = (url: string) => url.replace(/^https?:\/\//, '')
+
+/** The code with a small "g." in the middle, drawn on a white tile. The stronger error correction covers the badge. */
+function badgedQr(o: SignOptions, b: Box, mark: string): string {
+  const { size } = qrModules(o.url, 'Q')
+  const each = Math.floor(Math.min(b.w, b.h) / size)
+  const side = each * size
+  const x = Math.round(b.x + (b.w - side) / 2)
+  const y = Math.round(b.y + (b.h - side) / 2)
+  const badge = Math.round((side - 8 * each) * 0.17)
+  const bx = x + (side - badge) / 2
+  const by = y + (side - badge) / 2
+  const g = layoutText('g', { weight: 800, family: 'figtree', size: badge * 0.62, maxWidth: badge, maxLines: 1 })
+  const dot = layoutText('.', { weight: 800, family: 'figtree', size: badge * 0.62, maxWidth: badge, maxLines: 1 })
+  const tx = bx + (badge - g.width - dot.width) / 2
+  const ty = by + (badge - g.height) / 2 - badge * 0.04
+  return (
+    qr(o.url, o.accent, b, 'center', 'Q') +
+    rect({ x: bx - each, y: by - each, w: badge + each * 2, h: badge + each * 2 }, '#ffffff', badge * 0.22) +
+    shape(g, tx, ty, GATHER.ink) +
+    shape(dot, tx + g.width, ty, mark)
+  )
+}
+
+/** Off-white card, a thin line inside the edge, the event at the top, and three steps under the code. */
+function gatherPortrait(o: SignOptions, w: number, h: number): string {
+  const s = w / 420
+  const mark = contrast(o.accent, GATHER.paper) >= 3 ? o.accent : GATHER.pine
+  const pad = 44 * s
+  const cw = w - pad * 2
+  const text = (value: string, weight: 500 | 800, family: 'figtree' | 'mono', size: number, maxLines: number, more: { tracking?: number; leading?: number } = {}) =>
+    layoutText(value, { weight, family, size: size * s, maxWidth: cw, maxLines, ...more })
+
+  const eyebrow = text(eyebrowText(o, 'Our album'), 500, 'mono', 11, 1, { tracking: 0.12 })
+  const headline = text(o.headline || 'Share your photos', 800, 'figtree', 50, 3, { tracking: -0.05, leading: 0.98 })
+  const subtext = text(o.subtext, 500, 'figtree', 16, 3, { leading: 1.3 })
+  const footer = text(['No app needed', o.pin && `PIN ${o.pin}`, shortUrl(o.url)].filter(Boolean).join(' · '), 500, 'mono', 9.5, 2, { leading: 1.4 })
+
+  let out = rect({ x: 0, y: 0, w, h }, GATHER.paper) + outline({ x: 16 * s, y: 16 * s, w: w - 32 * s, h: h - 32 * s }, mark, 1.5 * s, 10 * s)
+  let y = pad
+  out += shape(eyebrow, pad, y, mark)
+  y += eyebrow.height + 16 * s
+  out += shape(headline, pad, y, GATHER.ink)
+  y += headline.height + 12 * s
+  if (subtext.d) {
+    out += shape(subtext, pad, y, GATHER.soft)
+    y += subtext.height
+  }
+
+  // From the bottom up: the footer, then the steps.
+  const footerY = h - pad - footer.height
+  out += shape(footer, pad, footerY, GATHER.soft)
+  const r = 10 * s
+  const stepsY = footerY - 22 * s - r * 2
+  // The three steps spread across the width with even gaps between them.
+  const gap = 7 * s
+  const steps = ['Open camera', 'Scan', 'Add photos'].map((label) =>
+    layoutText(label, { weight: 800, family: 'figtree', size: 12.5 * s, maxWidth: cw / 3 - r * 2 - gap, maxLines: 1 }),
+  )
+  const used = steps.reduce((sum, words) => sum + r * 2 + gap + words.width, 0)
+  const between = Math.max(0, (cw - used) / 2)
+  let x = pad
+  steps.forEach((words, i) => {
+    const n = layoutText(String(i + 1), { weight: 800, family: 'figtree', size: 11 * s, maxWidth: r * 2, maxLines: 1, align: 'center' })
+    out += `<circle cx="${x + r}" cy="${stepsY + r}" r="${r}" fill="${mark}"/>`
+    out += shape(n, x, stepsY + r - n.height / 2, textOn(mark))
+    out += shape(words, x + r * 2 + gap, stepsY + r - words.height / 2, GATHER.ink)
+    x += r * 2 + gap + words.width + between
+  })
+
+  const top = y + 22 * s
+  const bottom = stepsY - 22 * s
+  const side = Math.max(0, Math.min(200 * s, bottom - top, cw))
+  return out + badgedQr(o, { x: pad, y: top + (bottom - top - side) / 2, w: cw, h: side }, mark)
+}
+
+/** For the venue screen: pine, the words on the left, the code on a white tile on the right. */
+function gatherLandscape(o: SignOptions, w: number, h: number): string {
+  const pad = h * 0.1
+  const split = w * 0.58
+  const cw = split - pad * 1.4
+  const text = (value: string, weight: 500 | 800, family: 'figtree' | 'mono', size: number, maxLines: number, more: { tracking?: number; leading?: number } = {}) =>
+    layoutText(value, { weight, family, size, maxWidth: cw, maxLines, ...more })
+  const eyebrow = text(eyebrowText(o, 'Live album'), 500, 'mono', h * 0.026, 1, { tracking: 0.12 })
+  const headline = text(o.headline || 'Scan to add your photos.', 800, 'figtree', h * 0.11, 3, { tracking: -0.045, leading: 0.98 })
+  const subtext = text(o.subtext, 500, 'figtree', h * 0.034, 3, { leading: 1.3 })
+  const footer = text(['No app needed', o.pin && `PIN ${o.pin}`, shortUrl(o.url)].filter(Boolean).join(' · '), 500, 'mono', h * 0.022, 1)
+  const gap = h * 0.035
+  const blocks = [eyebrow, headline, subtext].filter((x) => x.d)
+  let y = (h - blocks.reduce((sum, x) => sum + x.height, 0) - gap * (blocks.length - 1)) / 2
+  let out = rect({ x: 0, y: 0, w, h }, GATHER.pine)
+  for (const [x, fill] of [
+    [eyebrow, GATHER.peach],
+    [headline, GATHER.paper],
+    [subtext, GATHER.mist],
+  ] as const) {
+    if (!x.d) continue
+    out += shape(x, pad, y, fill)
+    y += x.height + gap
+  }
+  out += shape(footer, pad, h - pad * 0.7 - footer.height, GATHER.mist)
+  const tile = Math.min(h - pad * 2, w - split - pad)
+  const tx = split + (w - split - pad - tile) / 2
+  const ty = (h - tile) / 2
+  const inner = tile * 0.08
+  return out + rect({ x: tx, y: ty, w: tile, h: tile }, '#ffffff', h * 0.04) + badgedQr(o, { x: tx + inner, y: ty + inner, w: tile - inner * 2, h: tile - inner * 2 }, GATHER.pine)
+}
+
 /** Shapes only: no text elements, no fonts, nothing that could be read as markup. */
 export function signSvg(o: SignOptions): string {
   const [w, h] = PIXELS[o.size]
-  const body = o.size === 'screen' ? landscape(o, w, h) : portrait(o, w, h)
+  const body =
+    o.style === 'gather'
+      ? o.size === 'screen'
+        ? gatherLandscape(o, w, h)
+        : gatherPortrait(o, w, h)
+      : o.size === 'screen'
+        ? landscape(o, w, h)
+        : portrait(o, w, h)
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`
 }

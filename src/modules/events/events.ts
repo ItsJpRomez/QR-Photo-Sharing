@@ -1,7 +1,7 @@
-import { and, count, desc, eq, gt, isNull, sql } from 'drizzle-orm'
+import { and, count, desc, eq, gt, isNull, lte, sql } from 'drizzle-orm'
 import { config } from '@/config'
 import { db, withTx, type Executor, type Tx } from '@/db/client'
-import { albums, events, hashtags, type EventRow, type EventSettings } from '@/db/schema'
+import { albums, DEFAULT_SETTINGS, events, hashtags, type EventRow, type EventSettings } from '@/db/schema'
 import { AppError } from '@/lib/errors'
 import { newEventCode, newToken } from '@/lib/ids'
 import { publish } from '@/modules/live/publish'
@@ -36,6 +36,7 @@ export function createEvent(userId: string, raw: Partial<EventInput>): Promise<E
         timeZone: input.timeZone,
         welcome: input.welcome,
         accent: input.accent,
+        settings: { ...DEFAULT_SETTINGS, kind: input.kind, titleStyle: input.titleStyle },
         maxPhotos: config.limits.photosPerEvent,
         maxBytes: config.limits.bytesPerEvent,
       })
@@ -83,9 +84,32 @@ export function updateSettings(eventId: string, patch: SettingsPatch): Promise<E
   })
 }
 
-/** Freezing again keeps the original time, so the grace period can't be stretched. */
+/**
+ * Freezing again keeps the original time, so the grace period can't be stretched.
+ * Closing ends any closing time; reopening forgets one already passed, so it doesn't close again at once.
+ */
 export function setFrozen(eventId: string, frozen: boolean): Promise<EventRow> {
-  return updateAndAnnounce(eventId, { frozenAt: frozen ? sql`coalesce(${events.frozenAt}, now())` : null })
+  return updateAndAnnounce(eventId, {
+    frozenAt: frozen ? sql`coalesce(${events.frozenAt}, now())` : null,
+    closesAt: frozen ? null : sql`case when ${events.closesAt} > now() then ${events.closesAt} end`,
+  })
+}
+
+/** When uploads close by themselves, or null for only by hand. It has to be ahead, within a year. */
+export function setClosesAt(eventId: string, closesAt: Date | null, now = new Date()): Promise<EventRow> {
+  if (closesAt && (closesAt <= now || closesAt.getTime() - now.getTime() > 366 * 24 * 3600_000)) throw new AppError('bad_input')
+  return update(eventId, { closesAt })
+}
+
+/** Closes uploads on every event whose closing time has come. Returns how many it closed. */
+export async function closeDueEvents(now = new Date()): Promise<number> {
+  const due = await db
+    .update(events)
+    .set({ frozenAt: sql`coalesce(${events.frozenAt}, ${now})`, closesAt: null })
+    .where(and(lte(events.closesAt, now), isNull(events.deletedAt)))
+    .returning({ id: events.id })
+  for (const { id } of due) await announce(db, id)
+  return due.length
 }
 
 export async function replaceCode(eventId: string): Promise<EventRow> {
@@ -133,7 +157,16 @@ export function listEvents(userId: string): Promise<EventRow[]> {
 export type HostEventDto = Pick<
   EventRow,
   'id' | 'name' | 'eventDate' | 'timeZone' | 'welcome' | 'accent' | 'code' | 'settings' | 'usedPhotos' | 'usedBytes' | 'maxPhotos' | 'maxBytes'
-> & { url: string; tvUrl: string; coverUrl: string | null; hasPin: boolean; frozen: boolean; deletedAt: string | null }
+> & {
+  url: string
+  tvUrl: string
+  coverUrl: string | null
+  hasPin: boolean
+  frozen: boolean
+  /** ISO time when uploads close by themselves, if set. */
+  closesAt: string | null
+  deletedAt: string | null
+}
 
 export async function hostEvent(e: EventRow): Promise<HostEventDto> {
   return {
@@ -154,6 +187,7 @@ export async function hostEvent(e: EventRow): Promise<HostEventDto> {
     coverUrl: await coverUrl(e),
     hasPin: e.pinHash !== null,
     frozen: e.frozenAt !== null,
+    closesAt: e.closesAt?.toISOString() ?? null,
     deletedAt: e.deletedAt?.toISOString() ?? null,
   }
 }

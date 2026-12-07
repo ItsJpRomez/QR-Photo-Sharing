@@ -20,11 +20,11 @@ export function Dialog({ open, title, children, onClose, actions }: Props) {
       aria-labelledby={id}
       onClose={onClose}
       onCancel={onClose}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-sheet bg-sheet p-6 text-ink backdrop:bg-ink/60"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-sheet bg-paper p-6 text-ink shadow-float backdrop:bg-ink/60"
     >
       {open && (
         <div className="grid gap-4">
-          <h2 id={id} className="text-xl font-bold">
+          <h2 id={id} className="text-2xl font-extrabold">
             {title}
           </h2>
           {children}

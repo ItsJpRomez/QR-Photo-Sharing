@@ -8,6 +8,10 @@ export type Fetched = { items: PhotoDto[]; gone: string[] }
 export const qk = {
   event: (code: string) => ['e', code, 'event'] as const,
   tags: (code: string) => ['e', code, 'tags'] as const,
+  /** Everything worked out from the photos as a whole: trending tags, moments, who added what. */
+  summaries: (code: string) => ['e', code, 'summary'] as const,
+  moments: (code: string) => ['e', code, 'summary', 'moments'] as const,
+  contributors: (code: string) => ['e', code, 'summary', 'contributors'] as const,
   allPhotos: (code: string) => ['e', code, 'photos'] as const,
   photos: (code: string, view: string, order: string) => ['e', code, 'photos', view, order] as const,
   photo: (code: string, id: string) => ['e', code, 'photo', id] as const,
@@ -35,6 +39,8 @@ export function patchPhotos(client: QueryClient, code: string, { items, gone }: 
 /** Whether a photo belongs in a view. The server decides what may be seen; this only sorts. */
 export function matchesView(p: PhotoDto, view: string): boolean {
   if (view.startsWith('album:')) return p.albumId === view.slice(6)
+  if (view.startsWith('guest:')) return p.uploaderId === view.slice(6)
+  if (view === 'loose') return p.albumId === null
   if (view.startsWith('tag:')) return p.tags.some((t) => t.toLowerCase() === view.slice(4))
   switch (view) {
     case 'all':

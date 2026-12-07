@@ -1,30 +1,44 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/figtree';
 @import '@fontsource-variable/instrument-sans';
+@import '@fontsource/jetbrains-mono/500.css';
+@import '@fontsource/instrument-serif/400-italic.css';
 
-/* Evening plum, with camera-flash yellow kept for focus and for moments a photo arrives. */
+/* gather.: warm stone paper, deep pine for action, clay for the live, warm moments. */
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
   --color-black: #000000;
-  --color-paper: #f6f5f9;
+  --color-paper: #efebe4;
   --color-sheet: #ffffff;
-  --color-ink: #2b1b3d;
-  --color-ink-soft: #65597a;
-  --color-line: #ddd8e6;
-  --color-line-strong: #8d829f;
-  --color-plum: #4a2370;
-  --color-plum-deep: #36184f;
-  --color-plum-wash: #ede6f5;
-  --color-flash: #ffd84d;
+  --color-ink: #1d2a22;
+  --color-ink-soft: #5d6a61;
+  --color-line: #ddd8cf;
+  --color-line-soft: #ece7df;
+  --color-line-strong: #9aa39c;
+  --color-pine: #1f3b2d;
+  --color-pine-deep: #142019;
+  --color-pine-wash: #e3e9e2;
+  --color-mist: #b9c7bd;
+  --color-clay: #b4552f;
+  --color-clay-wash: #f4e3da;
+  --color-peach: #e9a07f;
+  --color-off: #d6d0c6;
   --color-danger: #a3172e;
   --color-danger-wash: #fbe9ec;
   --color-ok: #17623f;
   --color-ok-wash: #e3f3ea;
-  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
-  --radius-control: 10px;
-  --radius-sheet: 18px;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+  --radius-control: 20px;
+  --radius-field: 18px;
+  --radius-card: 22px;
+  --radius-sheet: 32px;
+  --shadow-cta: 0 18px 30px -12px rgb(31 59 45 / 0.55);
+  --shadow-float: 0 30px 50px -18px rgb(29 42 34 / 0.55);
+  --shadow-chip: 0 8px 20px -8px rgb(0 0 0 / 0.3);
 }
 
 @layer base {
@@ -44,9 +58,9 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    line-height: 1.12;
+    line-height: 1;
     text-wrap: balance;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.04em;
   }
   button,
   [role='button'],
@@ -59,7 +73,7 @@
   select {
     appearance: none;
     padding-right: 2.25rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2365597a' stroke-width='2'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%235d6a61' stroke-width='2'/%3E%3C/svg%3E");
     background-position: right 0.8rem center;
     background-repeat: no-repeat;
     background-size: 0.8rem;
@@ -68,9 +82,9 @@
     cursor: not-allowed;
   }
   :focus-visible {
-    outline: 3px solid var(--color-plum);
+    outline: 3px solid var(--color-pine);
     outline-offset: 2px;
-    box-shadow: 0 0 0 2px var(--color-flash);
+    box-shadow: 0 0 0 2px var(--color-clay);
   }
 }
 
@@ -85,9 +99,22 @@
   }
 }
 
+/* A row that scrolls sideways by touch, without a bar drawn under it. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* The last items fade out, so a cut-off one reads as "more this way". */
+@utility fade-end {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+
 /* A photo arriving goes off like a camera. */
 .camera-flash {
-  background: radial-gradient(circle, #fff 0%, var(--color-flash) 70%);
+  background: radial-gradient(circle, #fff 0%, var(--color-peach) 70%);
   animation: camera-flash 900ms ease-out both;
   pointer-events: none;
 }
@@ -112,14 +139,3 @@
   }
 }
 
-.scene {
-  animation: scene 1ms both;
-}
-@keyframes scene {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}

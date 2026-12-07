@@ -1,6 +1,6 @@
 'use client'
 
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { OpenEventDto } from '@/modules/events/view'
 import type { Outgoing } from '@/modules/live/hub'
@@ -16,6 +16,9 @@ const FLASH_MS = 1200
 const NEAR_TOP_PX = 500
 
 const NONE: PhotoDto[] = []
+
+const refreshSummaries = (client: QueryClient, code: string) =>
+  Promise.all([client.invalidateQueries({ queryKey: qk.tags(code) }), client.invalidateQueries({ queryKey: qk.summaries(code) })])
 
 type Shown = { event: OpenEventDto; view: string; order: string }
 
@@ -64,7 +67,7 @@ export function useLive({ event, view, order }: Shown) {
       const fresh = fetched.items.filter((p) => !known.has(p.id) && matchesView(p, shown.current.view))
       // Lists that aren't on screen are read again when they are next opened.
       void client.invalidateQueries({ queryKey: qk.allPhotos(code), refetchType: 'none' })
-      if (fetched.items.length) void client.invalidateQueries({ queryKey: qk.tags(code) })
+      if (fetched.items.length || fetched.gone.length) void refreshSummaries(client, code)
       if (!fresh.length) return
       if (!newestFirst) return void client.invalidateQueries({ queryKey: key })
       // My own photos always show at once; they are what I just did.
@@ -94,7 +97,7 @@ export function useLive({ event, view, order }: Shown) {
     const catchUp = () => {
       void client.invalidateQueries({ queryKey: qk.event(code) })
       void client.invalidateQueries({ queryKey: qk.allPhotos(code) })
-      void client.invalidateQueries({ queryKey: qk.tags(code) })
+      void refreshSummaries(client, code)
       void client.invalidateQueries({ queryKey: ['comments'] })
     }
     const flush = async () => {
@@ -122,7 +125,7 @@ export function useLive({ event, view, order }: Shown) {
           for (const id of m.ids) void client.invalidateQueries({ queryKey: qk.comments(id) })
           return want(m.ids)
         case 'event':
-          void client.invalidateQueries({ queryKey: qk.tags(code) })
+          void refreshSummaries(client, code)
           return void client.invalidateQueries({ queryKey: qk.event(code) })
         case 'access':
         case 'deleted':

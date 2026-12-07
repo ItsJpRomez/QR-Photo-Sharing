@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import sharp from 'sharp'
-import { eventWithGuest, expectAccessible, hostApi, query, test, tiles } from './helpers'
+import { eventWithGuest, expectAccessible, hostApi, query, skipWelcome, test, tiles } from './helpers'
 
 async function picture(n: number, big = false) {
   const size = big ? 1600 : 400
@@ -10,8 +10,7 @@ async function picture(n: number, big = false) {
 const pictures = (n: number, big = false) => Promise.all(Array.from({ length: n }, (_, i) => picture(i, big)))
 
 async function choose(page: Page, files: Awaited<ReturnType<typeof pictures>>) {
-  await page.getByRole('button', { name: 'Add photos' }).click()
-  await page.getByLabel('Choose from library').setInputFiles(files)
+  await page.getByLabel('Choose photos').setInputFiles(files)
 }
 /** Cuts a kind of request off until told otherwise, without removing the rule while requests are in flight. */
 async function cutOff(page: Page, url: string) {
@@ -26,18 +25,19 @@ const stored = (eventId: string) =>
 
 test('several photos with an album, a hashtag and a name', async ({ page, browser }) => {
   const { event, guest } = await eventWithGuest(page, browser, { albums: ['Dance floor'], tags: ['BrideSquad'] })
-  await guest.goto(`/e/${event.code}`)
+  await guest.goto(`/e/${event.code}?view=all`)
   await choose(guest, await pictures(5))
-  const sheet = guest.getByRole('dialog', { name: 'Add photos' })
-  await expect(sheet.getByText('5 photos chosen')).toBeVisible()
+  const sheet = guest.getByRole('dialog', { name: 'Add 5 photos' })
+  await expect(sheet.getByRole('button', { name: 'photo-1.jpg' })).toHaveAttribute('aria-pressed', 'true')
+  await sheet.getByText('More options').click()
   await expect(sheet.getByText(/keep this page open until your photos finish/i)).toBeVisible()
-  await expect(sheet.getByText(/location/i)).toBeVisible()
+  await expect(sheet.getByText(/location/i).first()).toBeVisible()
   await expectAccessible(guest)
-  await sheet.getByLabel('Album').selectOption('Dance floor')
+  await sheet.getByRole('button', { name: 'Dance floor' }).click()
   await sheet.getByRole('button', { name: '#BrideSquad' }).click()
   await sheet.getByLabel('More hashtags').fill('#Table4 fun')
-  await sheet.getByLabel('Your first name').fill('Ana')
-  await sheet.getByRole('button', { name: 'Upload 5 photos' }).click()
+  await sheet.getByLabel('Your name').fill('Ana')
+  await sheet.getByRole('button', { name: 'Add 5 photos' }).click()
   await expect(sheet).toBeHidden()
   await expect(guest.getByText('5 photos added')).toBeVisible({ timeout: 30_000 })
   await expect(tiles(guest)).toHaveCount(5)
@@ -55,12 +55,14 @@ test('the name is remembered for next time', async ({ page, browser }) => {
   const { event, guest } = await eventWithGuest(page, browser)
   await guest.goto(`/e/${event.code}`)
   await choose(guest, await pictures(1))
-  await guest.getByLabel('Your first name').fill('Ana')
-  await guest.getByRole('button', { name: 'Upload 1 photo' }).click()
+  await guest.getByLabel('Your name').fill('Ana')
+  await guest.getByRole('button', { name: 'Add 1 photo' }).click()
   await expect(guest.getByText('1 photo added')).toBeVisible({ timeout: 30_000 })
   await guest.reload()
   await choose(guest, await pictures(1))
-  await expect(guest.getByLabel('Your first name')).toHaveValue('Ana')
+  // Already known, so not asked again.
+  await expect(guest.getByRole('dialog', { name: 'Add 1 photo' })).toBeVisible()
+  await expect(guest.getByLabel('Your name')).toHaveCount(0)
 })
 
 test('losing the signal in the middle loses nothing', async ({ page, browser }) => {
@@ -72,7 +74,7 @@ test('losing the signal in the middle loses nothing', async ({ page, browser }) 
     else await r.continue()
   })
   await choose(guest, await pictures(5))
-  await guest.getByRole('button', { name: 'Upload 5 photos' }).click()
+  await guest.getByRole('button', { name: 'Add 5 photos' }).click()
   await expect(guest.getByText('No signal, will retry').first()).toBeVisible()
   await guest.context().setOffline(true)
   await guest.waitForTimeout(1500)
@@ -91,8 +93,8 @@ test('closing the page in the middle loses nothing and sends nothing twice', asy
     await r.continue().catch(() => {})
   })
   await choose(guest, await pictures(5, true))
-  await guest.getByRole('button', { name: 'Upload 5 photos' }).click()
-  await expect(guest.getByRole('dialog', { name: 'Add photos' })).toBeHidden() // everything is saved on the phone
+  await guest.getByRole('button', { name: 'Add 5 photos' }).click()
+  await expect(guest.getByRole('dialog', { name: /^Add \d+ photos?$/ })).toBeHidden() // everything is saved on the phone
   await expect(guest.getByText(/Uploading/).first()).toBeVisible()
   held = false
   await guest.unrouteAll({ behavior: 'ignoreErrors' })
@@ -109,7 +111,7 @@ test('a new PIN in the middle asks for it, then carries on', async ({ page, brow
   await guest.goto(`/e/${event.code}`)
   const reconnect = await cutOff(guest, '**/api/storage/**/incoming/**')
   await choose(guest, await pictures(3))
-  await guest.getByRole('button', { name: 'Upload 3 photos' }).click()
+  await guest.getByRole('button', { name: 'Add 3 photos' }).click()
   await expect(guest.getByText('No signal, will retry').first()).toBeVisible()
   await hostApi(page, 'PUT', `/api/host/events/${event.id}/pin`, { pin: '4821' })
   reconnect()
@@ -126,7 +128,7 @@ test('a refusal that comes late does not strand photos on an open event', async 
   await guest.route('**/api/e/*/uploads', (r) =>
     refusals++ < 2 ? r.fulfill({ status: 401, json: { error: { code: 'pin_required', message: 'This event needs a PIN.' } } }) : r.continue())
   await choose(guest, await pictures(2))
-  await guest.getByRole('button', { name: 'Upload 2 photos' }).click()
+  await guest.getByRole('button', { name: 'Add 2 photos' }).click()
   await expect(guest.getByText('2 photos added')).toBeVisible({ timeout: 30_000 })
 })
 
@@ -135,12 +137,13 @@ test('a new PIN entered in a second tab also finishes the first one', async ({ p
   await guest.goto(`/e/${event.code}`)
   const reconnect = await cutOff(guest, '**/api/storage/**/incoming/**')
   await choose(guest, await pictures(2))
-  await guest.getByRole('button', { name: 'Upload 2 photos' }).click()
+  await guest.getByRole('button', { name: 'Add 2 photos' }).click()
   await expect(guest.getByText('No signal, will retry').first()).toBeVisible()
   await hostApi(page, 'PUT', `/api/host/events/${event.id}/pin`, { pin: '4821' })
   reconnect()
   await expect(guest.getByText('2 photos are waiting')).toBeVisible({ timeout: 30_000 })
   const second = await guest.context().newPage()
+  await skipWelcome(second)
   await second.goto(`/e/${event.code}`)
   await second.getByLabel('PIN').fill('4821')
   await second.getByRole('button', { name: 'Open gallery' }).click()
@@ -152,7 +155,7 @@ test('a new link in the middle: the old page says so, the new one carries on', a
   await guest.goto(`/e/${event.code}`)
   const reconnect = await cutOff(guest, '**/api/storage/**/incoming/**')
   await choose(guest, await pictures(2))
-  await guest.getByRole('button', { name: 'Upload 2 photos' }).click()
+  await guest.getByRole('button', { name: 'Add 2 photos' }).click()
   await expect(guest.getByText('No signal, will retry').first()).toBeVisible()
   const { code } = await hostApi(page, 'POST', `/api/host/events/${event.id}/code`)
   reconnect()
@@ -165,8 +168,10 @@ test('a file that is not a photo says why, and can be taken off the list', async
   const { event, guest } = await eventWithGuest(page, browser)
   await guest.goto(`/e/${event.code}`)
   await choose(guest, [{ name: 'notes.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a photo '.repeat(50)) }])
-  await guest.getByRole('button', { name: 'Upload 1 photo' }).click()
-  await expect(guest.getByText(/isn't a photo we can read/)).toBeVisible({ timeout: 30_000 })
+  await guest.getByRole('button', { name: 'Add 1 photo' }).click()
+  await expect(guest.getByText('1 photo failed')).toBeVisible({ timeout: 30_000 })
+  await guest.getByRole('button', { name: 'Details' }).click()
+  await expect(guest.getByText(/isn't a photo we can read/)).toBeVisible()
   await guest.getByRole('button', { name: 'Remove notes.jpg' }).click()
   await expect(guest.getByText('notes.jpg')).toHaveCount(0)
 })
@@ -176,7 +181,7 @@ test('closing uploads keeps the photos on the phone until the host reopens', asy
   await guest.goto(`/e/${event.code}`)
   const reconnect = await cutOff(guest, '**/api/e/*/uploads')
   await choose(guest, await pictures(2))
-  await guest.getByRole('button', { name: 'Upload 2 photos' }).click()
+  await guest.getByRole('button', { name: 'Add 2 photos' }).click()
   await expect(guest.getByText('No signal, will retry').first()).toBeVisible()
   await hostApi(page, 'PUT', `/api/host/events/${event.id}/frozen`, { frozen: true })
   reconnect()
@@ -193,7 +198,7 @@ test('a photo close to the size limit arrives whole', async ({ page, browser }) 
   // Extra bytes after the picture, as some phones add: 35 MB in all.
   const buffer = Buffer.concat([small.buffer, Buffer.alloc(35 * 1024 * 1024 - small.buffer.length, 7)])
   await choose(guest, [{ ...small, buffer }])
-  await guest.getByRole('button', { name: 'Upload 1 photo' }).click()
+  await guest.getByRole('button', { name: 'Add 1 photo' }).click()
   await expect(guest.getByText('1 photo added')).toBeVisible({ timeout: 50_000 })
   await expect.poll(() => stored(event.id), { timeout: 20_000 }).toBe(1)
 })
@@ -202,9 +207,10 @@ test('two tabs of one guest send each photo once', async ({ page, browser }) => 
   const { event, guest } = await eventWithGuest(page, browser)
   await guest.goto(`/e/${event.code}`)
   const second = await guest.context().newPage()
+  await skipWelcome(second)
   await second.goto(`/e/${event.code}`)
   await choose(second, await pictures(4))
-  await second.getByRole('button', { name: 'Upload 4 photos' }).click()
+  await second.getByRole('button', { name: 'Add 4 photos' }).click()
   await expect(second.getByText('4 photos added')).toBeVisible({ timeout: 40_000 })
   const [{ n }] = (await query<{ n: number }>(`select count(*)::int n from photos where event_id = $1`, [event.id])) as [{ n: number }]
   expect(n).toBe(4)

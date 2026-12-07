@@ -59,7 +59,7 @@ describe('parseConfig', () => {
 
   test('defaults the name and limits from the spec', () => {
     const c = parseConfig(good)
-    expect(c.appName).toBe('Event Photos')
+    expect(c.appName).toBe('gather')
     expect(c.limits).toMatchObject({
       photosPerEvent: 5000,
       bytesPerEvent: 25 * 1024 ** 3,

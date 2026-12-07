@@ -1,5 +1,6 @@
 import type { JobWithMetadata } from 'pg-boss'
 import { db, getPool } from '@/db/client'
+import { closeDueEvents } from '@/modules/events/events'
 import { heartbeats } from '@/db/schema'
 import { getBoss, type Jobs } from './boss'
 import { runCleanup } from './cleanup'
@@ -48,6 +49,14 @@ await boss.work(
 await boss.createQueue('cleanup', { retryLimit: 0, policy: 'short' })
 await boss.work('cleanup', { batchSize: 1 }, () => runCleanup(new Date()))
 await boss.schedule('cleanup', '*/15 * * * *')
+
+// Hosts can set a closing time, so look every minute for albums whose time has come.
+await boss.createQueue('events.close', { retryLimit: 0, policy: 'short' })
+await boss.work('events.close', { batchSize: 1 }, async () => {
+  const closed = await closeDueEvents(new Date())
+  if (closed) console.log(`Closed uploads on ${closed} event${closed === 1 ? '' : 's'} at their set time.`)
+})
+await boss.schedule('events.close', '* * * * *')
 
 async function beat() {
   const at = new Date()

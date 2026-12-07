@@ -20,7 +20,15 @@ export const test = base.extend<{ tidy: void }>({
 export async function newGuest(page: Page, browser: Browser): Promise<Page> {
   const context = await browser.newContext({ viewport: page.viewportSize(), baseURL: 'http://localhost:3200' })
   opened.push(context)
-  return context.newPage()
+  const guest = await context.newPage()
+  await skipWelcome(guest)
+  return guest
+}
+
+/** Steps past the screens a real guest sees once: the welcome and the thank-you. */
+export async function skipWelcome(guest: Page): Promise<void> {
+  await guest.addLocatorHandler(guest.getByRole('button', { name: 'Just look around' }), (b) => b.click())
+  await guest.addLocatorHandler(guest.getByRole('button', { name: 'Back to the album' }), (b) => b.click())
 }
 
 export const uniqueEmail = () => `host-${crypto.randomUUID().slice(0, 8)}@example.test`

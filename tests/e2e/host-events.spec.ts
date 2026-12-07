@@ -1,16 +1,25 @@
 import { expect } from '@playwright/test'
-import { createEvent, signUpHost, test } from './helpers'
+import { createEvent, hostApi, signUpHost, test } from './helpers'
 
 test('creating an event with albums and a PIN', async ({ page }) => {
   await signUpHost(page)
   await expect(page.getByText('No events yet')).toBeVisible()
   await page.getByRole('link', { name: 'Create event' }).click()
-  await page.getByLabel('Event name').fill('Ana & Marco')
-  await page.getByLabel('Albums (optional)').fill('Ceremony\nDance floor')
+  await page.getByText('Wedding', { exact: true }).click()
+  await page.getByLabel('Album name').fill('Ana & Marco')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByText('Classic', { exact: true }).click()
+  await page.getByText('More options').click()
+  await expect(page.getByLabel('Moments (optional)')).toHaveValue('Ceremony\nGolden hour\nToasts\nDance floor')
+  await page.getByLabel('Moments (optional)').fill('Ceremony\nDance floor')
   await page.getByLabel('PIN (optional)').fill('48a21')
   await expect(page.getByLabel('PIN (optional)')).toHaveValue('4821')
-  await page.getByRole('button', { name: 'Create event' }).click()
+  await page.getByRole('button', { name: 'Create album' }).click()
+  await expect(page.getByRole('heading', { name: 'Put it on every table.' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'QR code for Ana & Marco' })).toBeVisible()
+  await page.getByRole('link', { name: 'Open your dashboard' }).click()
   await expect(page.getByRole('heading', { name: 'Ana & Marco' })).toBeVisible()
+  await expect(page.getByText(/You’re hosting/)).toBeVisible()
   await page.getByRole('link', { name: 'Albums & tags' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: 'Ceremony' })).toBeVisible()
   await page.getByRole('link', { name: 'Settings' }).click()
@@ -57,11 +66,27 @@ test('feature switches keep their state', async ({ page }) => {
   await page.goto(`/host/events/${event.id}/settings`)
   await page.getByRole('switch', { name: 'Hearts' }).click()
   await expect(page.getByRole('switch', { name: 'Hearts' })).toHaveAttribute('aria-checked', 'false')
-  await page.getByRole('switch', { name: 'Close uploads' }).click()
+  await page.getByRole('button', { name: 'Close uploads now' }).click()
+  await expect(page.getByText('Guests can still look through the album')).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close uploads' }).click()
   await expect(page.getByText('Uploads are closed.')).toBeVisible()
   await page.reload()
   await expect(page.getByRole('switch', { name: 'Hearts' })).toHaveAttribute('aria-checked', 'false')
-  await expect(page.getByRole('switch', { name: 'Close uploads' })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('button', { name: 'Reopen uploads' })).toBeVisible()
+})
+
+test('uploads close by themselves at the time the host sets', async ({ page }) => {
+  await signUpHost(page)
+  const event = await createEvent(page)
+  const soon = new Date(Date.now() + 60_000).toISOString()
+  await hostApi(page, 'PUT', `/api/host/events/${event.id}/closes`, { closesAt: soon })
+  await page.goto(`/host/events/${event.id}/settings`)
+  await expect(page.getByText(/Automatically at/)).toBeVisible()
+  const past = await page.request.put(`/api/host/events/${event.id}/closes`, {
+    headers: { origin: 'http://localhost:3200' },
+    data: { closesAt: new Date(Date.now() - 60_000).toISOString() },
+  })
+  expect(past.status()).toBe(400)
 })
 
 test("another host's event page is not found", async ({ page, context }) => {

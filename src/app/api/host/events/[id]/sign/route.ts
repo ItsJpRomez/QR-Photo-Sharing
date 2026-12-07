@@ -14,7 +14,7 @@ const body = signInput.extend({ format: z.enum(['preview', 'png', 'pdf']) })
 export const POST = hostRoute<{ id: string }>(async (req, { event }) => {
   const { format, ...input } = body.parse(await req.json())
   if (input.pin && !pinMatches(event, input.pin)) throw new AppError('bad_input', "That isn't this event's PIN.")
-  const options = { ...input, accent: event.accent, url: eventUrl(event.code) }
+  const options = { ...input, accent: event.accent, url: eventUrl(event.code), eventName: event.name, eventDate: event.eventDate }
   const bytes = format === 'pdf' ? await signPdf(options) : await signPng(options, { preview: format === 'preview' })
   return new Response(new Uint8Array(bytes), {
     headers: {

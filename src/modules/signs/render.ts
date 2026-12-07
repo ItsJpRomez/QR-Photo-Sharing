@@ -9,7 +9,7 @@ export type { SignOptions, SignSize, SignStyle } from './templates'
 
 export const signInput = z.object({
   size: z.enum(['a6', '4x6', 'a4', 'letter', 'screen']),
-  style: z.enum(['classic', 'modern', 'bold']),
+  style: z.enum(['gather', 'classic', 'modern', 'bold']),
   headline: plainText(60),
   subtext: plainText(120),
   pin: pin.optional(),

@@ -32,7 +32,7 @@ const EMPTY: Record<string, string> = {
 }
 
 /** The host sees the event as the gallery does, which is what keeps it live. */
-function useGalleryEvent(code: string | undefined) {
+export function useGalleryEvent(code: string | undefined) {
   return useQuery({
     queryKey: qk.event(code ?? ''),
     enabled: code !== undefined,
@@ -174,6 +174,8 @@ function Photos({ id, event, waiting }: { id: string; event: OpenEventDto; waiti
         <Viewer
           event={event}
           photo={list[at]}
+          index={at}
+          loaded={list.length}
           previous={list[at - 1]?.id ?? null}
           next={list[at + 1]?.id ?? null}
           onMove={setOpenId}

@@ -3,15 +3,15 @@ import sharp from 'sharp'
 import { describe, expect, test } from 'vitest'
 import { newEventCode } from '@/lib/ids'
 import { signInput, signPdf, signPng, type SignOptions, type SignSize, type SignStyle } from '@/modules/signs/render'
-import { eventUrl } from '@/modules/signs/qr'
+import { eventUrl, qrSvg } from '@/modules/signs/qr'
 import { signSvg } from '@/modules/signs/templates'
 import { layoutText, unsupportedGlyphs } from '@/modules/signs/text'
 import { readQr } from '../helpers/qr'
 
 const url = eventUrl(newEventCode())
-const base: SignOptions = { size: 'a6', style: 'classic', headline: 'Share your photos', subtext: 'Scan with your phone camera. No app needed.', accent: '#4a2370', url }
+const base: SignOptions = { size: 'a6', style: 'classic', headline: 'Share your photos', subtext: 'Scan with your phone camera. No app needed.', accent: '#4a2370', url, eventName: 'Amelia & Jonah', eventDate: '2027-06-14' }
 const sizes: SignSize[] = ['a6', '4x6', 'a4', 'letter', 'screen']
-const styles: SignStyle[] = ['classic', 'modern', 'bold']
+const styles: SignStyle[] = ['gather', 'classic', 'modern', 'bold']
 const pairs = sizes.flatMap((size) => styles.map((style) => [size, style] as const))
 
 const px: Record<SignSize, [number, number]> = { a6: [1240, 1748], '4x6': [1200, 1800], a4: [2480, 3508], letter: [2550, 3300], screen: [1920, 1080] }
@@ -102,4 +102,17 @@ describe('input', () => {
     const svg = signSvg({ ...base, headline: '</path><script>alert(1)</script>', subtext: '"&<' })
     expect(svg).not.toMatch(/<script|<text|font-family/i)
   })
+})
+
+test('the venue screen code still scans under its badge', async () => {
+  // As on the TV: a badge a fifth of the code's width, over the middle.
+  const px = 460
+  const badge = Math.round((px * 8.9) / 46)
+  const svg = qrSvg(url, { dark: '#b4552f', level: 'Q' }).replace(/width="\d+" height="\d+"/, `width="${px}" height="${px}"`)
+  const middle = Math.round((px - badge) / 2)
+  const png = await sharp(Buffer.from(svg))
+    .composite([{ input: { create: { width: badge, height: badge, channels: 3, background: '#ffffff' } }, left: middle, top: middle }])
+    .png()
+    .toBuffer()
+  expect(await readQr(png)).toBe(url)
 })

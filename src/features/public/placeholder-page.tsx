@@ -6,7 +6,7 @@ type Props = { title: string; sections: readonly (readonly [string, string])[] }
 export function PlaceholderPage({ title, sections }: Props) {
   return (
     <main className="mx-auto grid max-w-2xl gap-6 px-4 py-12">
-      <Link href="/" className="font-semibold text-plum underline">
+      <Link href="/" className="font-semibold text-clay underline">
         Home
       </Link>
       <h1 className="text-4xl font-bold">{title}</h1>

@@ -34,7 +34,7 @@ Copy `.env.example`. In production you need:
 
 ## Google Drive
 
-Optional. Every photo the app keeps is also copied, at full quality, into a Google Drive folder: one folder per event, inside an `Event Photos` folder (named after `APP_NAME`). The live gallery, TV mode and ZIP downloads still use the normal storage, so they stay fast; Drive is the copy you keep.
+Optional. Every photo the app keeps is also copied, at full quality, into a Google Drive folder: one folder per event, inside a folder named after `APP_NAME` (e.g. `gather`) when you first connect. The live gallery, TV mode and ZIP downloads still use the normal storage, so they stay fast; Drive is the copy you keep.
 
 - A photo the host or its sender deletes goes to the Drive **bin** (restorable for 30 days). So does a deleted event's folder, once its 7 days to undo have passed.
 - Copies go one at a time. Google slows down an account that writes fast, so after a busy moment Drive can be some minutes behind the gallery. Anything that failed is tried again every 15 minutes.
@@ -58,6 +58,16 @@ npm run drive:connect
 7. Restart the web app and the worker. Photos already in the app start being copied within 15 minutes, 100 per round.
 
 The free Google account has 15 GB, shared with Gmail and Google Photos. A full event can be larger: if the Drive fills up, the worker log says `The Google Drive is full` and copying waits until there is room. The app's own storage is unaffected.
+
+## Sample album
+
+"See a sample album" on the home page appears once a sample album exists. Make one with:
+
+```
+npm run demo:seed
+```
+
+It creates a closed event, "Amelia & Jonah", with soft stand-in photos, owned by a made-up host nobody can sign in as. The photos are never copied to Google Drive. Run `npm run demo:seed -- --again` to replace it.
 
 ## 3. Cloudflare R2
 

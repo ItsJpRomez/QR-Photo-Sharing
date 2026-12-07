@@ -6,13 +6,13 @@ type Props = { label: string; hint?: ReactNode; checked: boolean; disabled?: boo
 export function Switch({ label, hint, checked, disabled, onChange }: Props) {
   const id = useId()
   return (
-    <div className="flex items-start justify-between gap-6 py-3">
+    <div className="flex items-center justify-between gap-6 py-3">
       <div>
-        <span id={id} className="font-semibold">
+        <span id={id} className="font-display text-[15px] font-bold">
           {label}
         </span>
         {hint && (
-          <p id={`${id}-hint`} className="text-sm text-ink-soft">
+          <p id={`${id}-hint`} className="text-[13px] text-ink-soft">
             {hint}
           </p>
         )}
@@ -26,14 +26,14 @@ export function Switch({ label, hint, checked, disabled, onChange }: Props) {
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cx(
-          'relative mt-0.5 h-8 w-14 shrink-0 rounded-full border transition-colors',
-          checked ? 'border-plum bg-plum' : 'border-line-strong bg-sheet',
+          'relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50',
+          checked ? 'bg-pine' : 'bg-off',
         )}
       >
         <span
           className={cx(
-            'absolute top-1/2 size-6 -translate-y-1/2 rounded-full transition-[left]',
-            checked ? 'left-[1.65rem] bg-white' : 'left-[0.2rem] bg-line-strong',
+            'absolute top-[3px] size-[22px] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.2)] transition-[left]',
+            checked ? 'left-[23px]' : 'left-[3px]',
           )}
         />
       </button>

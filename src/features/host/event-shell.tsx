@@ -4,12 +4,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
-import { cx } from '@/features/ui/cx'
+import { chipClass } from '@/features/ui/chip'
 import { Notice } from '@/features/ui/field'
 import { api } from '@/lib/api'
 import type { HostEventDto } from '@/modules/events/events'
 import { usageLevel } from '@/modules/events/usage'
-import { formatBytes, formatDate, plural } from './format'
+import { formatBytes, plural } from './format'
 import { eventPath, hk, useHostEvent } from './queries'
 
 const TABS = [
@@ -53,12 +53,19 @@ export function EventShell({ initial, children }: { initial: HostEventDto; child
   const level = usageLevel(event)
   const base = `/host/events/${initial.id}`
   return (
-    <div className="mx-auto grid max-w-4xl gap-6 px-4 py-8">
-      <div>
-        <h1 className="text-3xl font-bold">{event.name}</h1>
-        <p className="text-ink-soft">
-          {formatDate(event.eventDate)}, <a className="font-semibold text-plum underline" href={`/e/${event.code}`}>open the gallery</a>
-        </p>
+    <div className="mx-auto grid max-w-4xl gap-6 px-4 pt-4 pb-10">
+      <div className="flex items-center gap-3.5">
+        {/* The event's own colour stands in until there is a cover photo. */}
+        <span className="size-14 shrink-0 overflow-hidden rounded-[16px]" style={{ background: event.accent }}>
+          {event.coverUrl && <img src={event.coverUrl} alt="" className="size-full object-cover" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] text-ink-soft">You&rsquo;re hosting</p>
+          <h1 className="line-clamp-2 text-[24px] leading-[1.05] font-extrabold tracking-[-0.04em] break-words">{event.name}</h1>
+        </div>
+        <a href={`/e/${event.code}`} className="shrink-0 rounded-full bg-sheet px-4 py-2.5 font-display text-sm font-bold hover:bg-pine-wash">
+          Open album
+        </a>
       </div>
       {level !== 'ok' && (
         <Notice tone={level === 'full' ? 'danger' : 'info'}>
@@ -67,7 +74,7 @@ export function EventShell({ initial, children }: { initial: HostEventDto; child
         </Notice>
       )}
       {event.frozen && <Notice>Uploads are closed. Guests can look but not add photos, hearts or comments.</Notice>}
-      <nav aria-label="Event" className="flex gap-1 overflow-x-auto border-b border-line">
+      <nav aria-label="Event" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
         {TABS.map(([rest, label]) => {
           const current = path === base + rest
           return (
@@ -76,10 +83,7 @@ export function EventShell({ initial, children }: { initial: HostEventDto; child
               ref={current ? intoView : undefined}
               href={base + rest}
               aria-current={current ? 'page' : undefined}
-              className={cx(
-                '-mb-px shrink-0 border-b-4 px-3 py-2 font-semibold',
-                current ? 'border-plum text-ink' : 'border-transparent text-ink-soft hover:text-ink',
-              )}
+              className={chipClass(current)}
             >
               {label}
             </Link>

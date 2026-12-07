@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 import { MAX_SLIDES, type TvPhoto } from '@/features/tv/slides'
 import { ownAlbumId } from '@/modules/events/albums'
 import { pinMatches } from '@/modules/events/pin'
+import { liveStats } from '@/modules/events/view'
 import { publish } from '@/modules/live/publish'
 import { eventUrl, qrSvg } from '@/modules/signs/qr'
 import { keys, storage } from '@/modules/storage'
@@ -16,6 +17,8 @@ export type TvDto = {
   seconds: number
   qr: string | null
   pin: string | null
+  /** The whole album's, not only what this screen shows. */
+  stats: { photos: number; guests: number }
   photos: TvPhoto[]
 }
 
@@ -65,16 +68,17 @@ export async function tvView(event: EventRow): Promise<TvDto> {
     name: event.name,
     accent: event.accent,
     seconds: tv.seconds,
-    qr: tv.showQr ? qrSvg(eventUrl(event.code), { dark: event.accent }) : null,
+    qr: tv.showQr ? qrSvg(eventUrl(event.code), { dark: event.accent, level: 'Q' }) : null,
     pin: tv.showPin && event.pinHash && event.tvPinEncrypted ? decrypt(event.tvPinEncrypted, purpose(event.id)) : null,
+    stats: await liveStats(event.id),
     photos: await tvPhotos(event),
   }
 }
 
-export async function tvPhotosById(event: EventRow, ids: string[]): Promise<{ photos: TvPhoto[]; gone: string[] }> {
-  const found = ids.length ? await tvPhotos(event, ids) : []
+export async function tvPhotosById(event: EventRow, ids: string[]): Promise<{ photos: TvPhoto[]; gone: string[]; stats: TvDto['stats'] }> {
+  const [found, stats] = await Promise.all([ids.length ? tvPhotos(event, ids) : [], liveStats(event.id)])
   const here = new Set(found.map((p) => p.id))
-  return { photos: found, gone: ids.filter((id) => !here.has(id)) }
+  return { photos: found, gone: ids.filter((id) => !here.has(id)), stats }
 }
 
 /** Shows the PIN on the TV, which needs a readable copy of it, or erases that copy. */

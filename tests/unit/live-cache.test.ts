@@ -4,7 +4,7 @@ import { insertNewest, matchesView, patchPhotos, qk, type PhotoPages } from '@/f
 import type { PhotoDto } from '@/modules/photos/query'
 
 const photo = (id: string, over: Partial<PhotoDto> = {}): PhotoDto => ({
-  id, status: 'live', thumbUrl: 't', displayUrl: 'd', width: 1, height: 1, thumbhash: null, takenAt: null, publishedAt: null, uploader: 'A',
+  id, status: 'live', thumbUrl: 't', displayUrl: 'd', width: 1, height: 1, thumbhash: null, takenAt: null, publishedAt: null, uploader: 'A', uploaderId: 'g1',
   albumId: null, tags: [], featured: false, mine: false, canDelete: false, canDownload: true, ...over,
 })
 let client: QueryClient
@@ -43,5 +43,9 @@ describe('which view a photo belongs in', () => {
     ['waiting', { status: 'pending' }, true],
     ['waiting', {}, false],
     ['hidden', { status: 'hidden' }, true],
+    ['guest:g1', {}, true],
+    ['guest:g2', {}, false],
+    ['loose', {}, true],
+    ['loose', { albumId: '1' }, false],
   ] as [string, Partial<PhotoDto>, boolean][])('%s %j: %s', (view, over, yes) => expect(matchesView(photo('p', over), view)).toBe(yes))
 })

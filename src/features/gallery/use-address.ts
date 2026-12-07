@@ -26,9 +26,9 @@ export function setAddress(change: Change, how: 'push' | 'replace' = 'replace'):
 }
 
 /** What's on screen lives in the address, so reload, share and Back all work. */
-export function useAddress() {
+export function useAddress(fallbackView = 'all') {
   const path = usePathname()
   const params = useSearchParams()
   const href = useCallback((change: Change) => path + changed(params.toString(), change), [params, path])
-  return { view: params.get('view') ?? 'all', order: params.get('order') ?? '', photo: params.get('photo'), href }
+  return { view: params.get('view') ?? fallbackView, order: params.get('order') ?? '', photo: params.get('photo'), href }
 }

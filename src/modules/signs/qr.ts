@@ -15,8 +15,8 @@ export function qrColor(accent: string | undefined): string {
 }
 
 /** Modules as one path, in a square `size` modules wide including the quiet edge. */
-export function qrModules(url: string): { size: number; path: string } {
-  const { modules } = QRCode.create(url, { errorCorrectionLevel: 'M' })
+export function qrModules(url: string, level: 'M' | 'Q' = 'M'): { size: number; path: string } {
+  const { modules } = QRCode.create(url, { errorCorrectionLevel: level })
   let path = ''
   for (let y = 0; y < modules.size; y++) {
     for (let x = 0; x < modules.size; x++) {
@@ -30,8 +30,9 @@ export function qrModules(url: string): { size: number; path: string } {
   return { size: modules.size + QUIET * 2, path }
 }
 
-export function qrSvg(url: string, o: { dark?: string } = {}): string {
-  const { size, path } = qrModules(url)
+/** `level` 'Q' leaves room for a small badge over the middle. */
+export function qrSvg(url: string, o: { dark?: string; level?: 'M' | 'Q' } = {}): string {
+  const { size, path } = qrModules(url, o.level)
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size * 10}" height="${size * 10}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#ffffff"/><path d="${path}" fill="${qrColor(o.dark)}"/></svg>`
 }
 

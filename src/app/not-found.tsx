@@ -6,7 +6,7 @@ export default function NotFound() {
       <h1 className="text-3xl font-bold">We couldn&apos;t find that</h1>
       <p>If you scanned a QR code or followed a link to an event, ask the host for the latest one.</p>
       <p>
-        <Link href="/" className="font-semibold text-plum underline">
+        <Link href="/" className="font-semibold text-clay underline">
           Go to the home page
         </Link>
       </p>
