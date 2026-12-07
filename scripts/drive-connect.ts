@@ -12,7 +12,7 @@ import { DRIVE_SCOPE, DriveClient } from '../src/modules/drive/client'
 const ENV_FILE = '.env'
 const clientId = process.env.GDRIVE_CLIENT_ID?.trim()
 const clientSecret = process.env.GDRIVE_CLIENT_SECRET?.trim()
-const folderName = process.env.APP_NAME?.trim() || 'Event Photos'
+const folderName = process.env.APP_NAME?.trim() || 'gather'
 
 if (!clientId || !clientSecret) {
   console.error('Put GDRIVE_CLIENT_ID and GDRIVE_CLIENT_SECRET in .env first. docs/setup.md says where to get them.')
