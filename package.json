@@ -15,6 +15,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
     "drive:connect": "tsx --env-file-if-exists=.env scripts/drive-connect.ts",
+    "demo:seed": "tsx --env-file-if-exists=.env scripts/demo-seed.ts",
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test",

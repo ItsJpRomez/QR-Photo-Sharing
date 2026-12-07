@@ -139,14 +139,3 @@
   }
 }
 
-.scene {
-  animation: scene 1ms both;
-}
-@keyframes scene {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}

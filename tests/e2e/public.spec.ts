@@ -4,7 +4,7 @@ import { createEvent, expectAccessible, hostApi, signUpHost, test } from './help
 test('home leads to sign-up', async ({ page }) => {
   await page.goto('/')
   await expectAccessible(page)
-  await page.getByRole('link', { name: 'Create an event' }).first().click()
+  await page.getByRole('link', { name: 'Start your event' }).first().click()
   await expect(page.getByRole('heading', { name: 'Create a host account' })).toBeVisible()
   await expectAccessible(page)
 })

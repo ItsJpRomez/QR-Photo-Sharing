@@ -59,6 +59,16 @@ npm run drive:connect
 
 The free Google account has 15 GB, shared with Gmail and Google Photos. A full event can be larger: if the Drive fills up, the worker log says `The Google Drive is full` and copying waits until there is room. The app's own storage is unaffected.
 
+## Sample album
+
+"See a sample album" on the home page appears once a sample album exists. Make one with:
+
+```
+npm run demo:seed
+```
+
+It creates a closed event, "Amelia & Jonah", with soft stand-in photos, owned by a made-up host nobody can sign in as. The photos are never copied to Google Drive. Run `npm run demo:seed -- --again` to replace it.
+
 ## 3. Cloudflare R2
 
 1. Create a bucket. Leave public access **off**.
