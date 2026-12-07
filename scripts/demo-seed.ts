@@ -81,6 +81,8 @@ async function main() {
     albums: MOMENTS,
     tags: [],
     pin: null,
+    kind: 'wedding',
+    titleStyle: 'modern',
   })
   const moments = await db.select().from(albums).where(eq(albums.eventId, event.id))
   const momentId = (name: string) => moments.find((m) => m.name === name)!.id

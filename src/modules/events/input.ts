@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { EVENT_KINDS } from './look'
 import { plainText } from '@/lib/text'
 
 export const eventName = plainText(80, { min: 1 })
@@ -17,6 +18,8 @@ export const timeZone = z.string().refine((tz) => {
 })
 
 export const eventDate = z.iso.date()
+export const eventKind = z.enum(EVENT_KINDS)
+export const titleStyle = z.enum(['modern', 'classic'])
 
 export const eventInput = z.object({
   name: eventName,
@@ -27,6 +30,8 @@ export const eventInput = z.object({
   albums: z.array(albumName).max(30).default([]),
   tags: z.array(z.string().max(100)).max(20).default([]),
   pin: pin.nullable().default(null),
+  kind: eventKind.default('other'),
+  titleStyle: titleStyle.default('modern'),
 })
 export type EventInput = z.infer<typeof eventInput>
 
@@ -42,6 +47,8 @@ export const settingsPatch = z
     guestDownloads: z.boolean(),
     approval: z.boolean(),
     defaultOrder: z.enum(['newest', 'taken', 'featured']),
+    kind: eventKind,
+    titleStyle,
     // showPin is set through its own route, because it needs the PIN itself.
     tv: z
       .strictObject({

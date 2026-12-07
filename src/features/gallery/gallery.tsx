@@ -11,6 +11,7 @@ import type { OpenEventDto } from '@/modules/events/view'
 import { ACCEPT, AddSheet } from './add-sheet'
 import { Arrival, markArrived, useGreeting } from './arrival'
 import { Hero } from './hero'
+import { KIND_LABEL } from '@/modules/events/look'
 import { PhotoGrid } from './photo-grid'
 import { usePhoto, usePhotos, useRefreshPhotos, useTrending } from './queries'
 import { setAddress, useAddress } from './use-address'
@@ -149,7 +150,8 @@ export function Gallery({ event }: { event: OpenEventDto }) {
         coverUrl={event.coverUrl}
         accent={event.accent}
         live={!event.frozen}
-        meta={shortDate(event.eventDate)}
+        meta={event.kind === 'other' ? shortDate(event.eventDate) : `${KIND_LABEL[event.kind]} · ${shortDate(event.eventDate)}`}
+        titleStyle={event.titleStyle}
         footnote={count > 0 ? `${plural(count, 'photo')} from ${plural(guests, 'guest')}` : undefined}
       />
       {event.welcome && <p className="mx-auto max-w-6xl px-5 pt-4 text-[15px] whitespace-pre-line text-ink-soft">{event.welcome}</p>}

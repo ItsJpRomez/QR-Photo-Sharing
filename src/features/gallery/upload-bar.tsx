@@ -270,7 +270,8 @@ function Thanks({ event, items, onBack, onMore }: { event: OpenEventDto; items: 
     if (el && !el.open) el.showModal()
   }, [])
   const kept = items.filter((i) => i.state === 'added' || i.state === 'waiting_for_host')
-  const held = kept.some((i) => i.state === 'waiting_for_host')
+  // Photos report they're held only after processing, so the album's setting decides the words until then.
+  const held = event.features.approval || kept.some((i) => i.state === 'waiting_for_host')
   const name = event.me.name.trim()
   const count = kept.length === 1 ? 'Your photo is' : `All ${kept.length} photos are`
   // The last one picked lands on top, straight.

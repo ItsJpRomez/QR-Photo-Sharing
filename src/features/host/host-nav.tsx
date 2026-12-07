@@ -11,24 +11,24 @@ export function HostNav({ appName }: { appName: string }) {
   return (
     <header>
       <nav aria-label="Account" className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-5 py-3">
-        <Link href="/host" aria-label={`${appName}, your events`} className="rounded-control py-1">
-          <Wordmark name={appName} className="text-[24px]" />
+        <Link href="/host" aria-label={`${appName}, your events`} className="min-w-0 rounded-control py-1">
+          <Wordmark name={appName} className="text-[24px] whitespace-nowrap" />
         </Link>
-        <span className="flex items-center">
-        <Link href="/host/account" className={buttonClass({ variant: 'quiet', size: 'sm' })}>
-          Account
-        </Link>
-        <Button
-          variant="quiet"
-          size="sm"
-          onClick={async () => {
-            await authClient.signOut()
-            router.push('/')
-            router.refresh()
-          }}
-        >
-          Sign out
-        </Button>
+        <span className="flex shrink-0 items-center whitespace-nowrap">
+          <Link href="/host/account" className={buttonClass({ variant: 'quiet', size: 'sm' })}>
+            Account
+          </Link>
+          <Button
+            variant="quiet"
+            size="sm"
+            onClick={async () => {
+              await authClient.signOut()
+              router.push('/')
+              router.refresh()
+            }}
+          >
+            Sign out
+          </Button>
         </span>
       </nav>
     </header>

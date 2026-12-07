@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { LiveBadge } from '@/features/ui/chip'
 import { cx } from '@/features/ui/cx'
 import { textOn } from '@/lib/color'
+import type { TitleStyle } from '@/modules/events/look'
 
 type Props = {
   name: string
@@ -13,10 +14,12 @@ type Props = {
   meta?: ReactNode
   /** Below the title, e.g. how many photos. */
   footnote?: ReactNode
+  /** Classic sets the name in a serif italic. */
+  titleStyle?: TitleStyle
 }
 
 /** The event's cover band: its photo if there is one, its colour if not. */
-export function Hero({ name, coverUrl, accent = '#1f3b2d', live, meta, footnote }: Props) {
+export function Hero({ name, coverUrl, accent = '#1f3b2d', live, meta, footnote, titleStyle = 'modern' }: Props) {
   const ink = coverUrl ? '#ffffff' : textOn(accent)
   return (
     <header
@@ -36,7 +39,14 @@ export function Hero({ name, coverUrl, accent = '#1f3b2d', live, meta, footnote 
             {meta && <span className={cx(coverUrl && 'drop-shadow-sm')}>{meta}</span>}
           </p>
         )}
-        <h1 className="text-[clamp(2.25rem,9vw,4rem)] leading-[0.95] font-extrabold">{name}</h1>
+        <h1
+          className={cx(
+            'text-[clamp(2.25rem,9vw,4rem)] leading-[0.95]',
+            titleStyle === 'classic' ? 'font-serif font-normal tracking-[-0.01em] italic' : 'font-extrabold',
+          )}
+        >
+          {name}
+        </h1>
         {footnote && <p className="text-[13px] opacity-90">{footnote}</p>}
       </div>
     </header>

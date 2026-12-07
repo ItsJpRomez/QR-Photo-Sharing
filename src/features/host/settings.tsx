@@ -7,22 +7,17 @@ import { useId, useState } from 'react'
 import { Button, buttonClass } from '@/features/ui/button'
 import { ConfirmDialog } from '@/features/ui/dialog'
 import { Field, Input, Notice, Select, Textarea } from '@/features/ui/field'
+import { Group, Row } from '@/features/ui/group'
 import { Switch } from '@/features/ui/switch'
 import { api } from '@/lib/api'
-import type { CoverState } from '@/modules/events/cover'
 import type { HostEventDto } from '@/modules/events/events'
 import type { EventPatch, SettingsPatch } from '@/modules/events/input'
+import { EVENT_KINDS, eventLook, KIND_LABEL, type EventKind, type TitleStyle } from '@/modules/events/look'
+import { COVER_ACCEPT, uploadCover } from './cover'
 import { eventPath, hk, useEventChange, useHostEvent } from './queries'
 import { TimeZoneSelect } from './time-zone-select'
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="grid gap-4 border-b border-line pb-8">
-      <h2 className="text-xl font-bold">{title}</h2>
-      {children}
-    </section>
-  )
-}
+const onPaper = '!bg-paper'
 
 function Details({ event }: { event: HostEventDto }) {
   const save = useEventChange(event.id, (body: EventPatch) => api<HostEventDto>(eventPath(event.id), { method: 'PATCH', body }))
@@ -34,9 +29,9 @@ function Details({ event }: { event: HostEventDto }) {
     },
   })
   return (
-    <Section title="Details">
+    <Group title="Details" className="py-4">
       <form
-        className="grid max-w-xl gap-4"
+        className="grid gap-4"
         onSubmit={(e) => {
           e.preventDefault()
           void form.handleSubmit()
@@ -44,156 +39,218 @@ function Details({ event }: { event: HostEventDto }) {
       >
         <form.Field name="name">
           {(f) => (
-            <Field label="Event name">
-              {(p) => <Input {...p} required maxLength={80} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />}
+            <Field label="Album name">
+              {(p) => <Input {...p} required maxLength={80} className={onPaper} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />}
             </Field>
           )}
         </form.Field>
         <form.Field name="eventDate">
           {(f) => (
             <Field label="Date">
-              {(p) => <Input {...p} required type="date" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />}
+              {(p) => <Input {...p} required type="date" className={onPaper} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />}
             </Field>
           )}
         </form.Field>
         <form.Field name="timeZone">
           {(f) => (
             <Field label="Time zone">
-              {(p) => <TimeZoneSelect {...p} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />}
+              {(p) => <TimeZoneSelect {...p} className={onPaper} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />}
             </Field>
           )}
         </form.Field>
         <form.Field name="welcome">
           {(f) => (
             <Field label="Welcome message">
-              {(p) => <Textarea {...p} maxLength={300} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />}
+              {(p) => <Textarea {...p} maxLength={300} className={onPaper} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />}
             </Field>
           )}
         </form.Field>
         <form.Field name="accent">
           {(f) => (
-            <Field label="Event color">
-              {(p) => <Input {...p} type="color" className="!w-24 !p-1" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />}
+            <Field label="Accent colour">
+              {(p) => <Input {...p} type="color" className="!w-24 !bg-paper !p-1" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />}
             </Field>
           )}
         </form.Field>
         {save.error && <Notice tone="danger">{save.error.message}</Notice>}
         {save.isSuccess && <Notice tone="ok">Changes saved.</Notice>}
         <div>
-          <Button type="submit" disabled={save.isPending}>
+          <Button type="submit" size="sm" disabled={save.isPending}>
             Save changes
           </Button>
         </div>
       </form>
-    </Section>
+    </Group>
   )
 }
 
 function Cover({ event }: { event: HostEventDto }) {
   const id = useId()
-  const path = eventPath(event.id, '/cover')
-  const save = useEventChange(event.id, async (file: File) => {
-    const { uploadId, put } = await api<{ uploadId: string; put: { url: string; headers: Record<string, string> } }>(path, {
-      method: 'POST',
-      body: { size: file.size, mime: file.type },
-    })
-    const sent = await fetch(put.url, { method: 'PUT', headers: put.headers, body: file })
-    if (!sent.ok) throw new Error("The photo didn't upload. Please try again.")
-    const { job } = await api<{ job: string }>(path, { method: 'PUT', body: { uploadId } })
-    for (let tries = 0; tries < 60; tries++) {
-      await new Promise((r) => setTimeout(r, 1000))
-      const now = await api<CoverState>(`${path}?job=${job}`)
-      if (now.state === 'failed') throw new Error(now.message)
-      if (now.state === 'done') return api<HostEventDto>(eventPath(event.id))
-    }
-    throw new Error('This is taking longer than usual. Reload the page in a minute.')
-  })
-  const remove = useEventChange(event.id, () => api<HostEventDto>(path, { method: 'DELETE' }))
-  const problem = save.error ?? remove.error
+  const save = useEventChange(event.id, (file: File) => uploadCover(event.id, file))
+  const remove = useEventChange(event.id, () => api<HostEventDto>(eventPath(event.id, '/cover'), { method: 'DELETE' }))
+  const look = useEventChange(event.id, (body: SettingsPatch) => api<HostEventDto>(eventPath(event.id, '/settings'), { method: 'PATCH', body }))
+  const problem = save.error ?? remove.error ?? look.error
   return (
-    <Section title="Cover photo">
-      {event.coverUrl && <img src={event.coverUrl} alt="Current cover" className="max-h-72 max-w-xl object-cover" />}
-      {problem && <Notice tone="danger">{problem.message}</Notice>}
-      <div className="flex flex-wrap gap-3">
-        <input
-          id={id}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif"
-          className="peer sr-only"
-          disabled={save.isPending}
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            if (file) save.mutate(file)
-            e.target.value = ''
-          }}
-        />
-        <label htmlFor={id} className={`${buttonClass({ variant: 'secondary' })} peer-focus-visible:outline-3 peer-focus-visible:outline-pine`}>
-          {save.isPending ? 'Uploading…' : 'Choose cover photo'}
-        </label>
-        {event.coverUrl && (
-          <Button variant="secondary" disabled={remove.isPending} onClick={() => remove.mutate(undefined)}>
-            Remove cover
-          </Button>
-        )}
+    <Group title="How it looks">
+      <div className="flex items-center gap-3.5 py-3.5">
+        <span className="size-16 shrink-0 overflow-hidden rounded-[16px]" style={{ background: event.accent }}>
+          {event.coverUrl && <img src={event.coverUrl} alt="Current cover" className="size-full object-cover" />}
+        </span>
+        <span className="grid flex-1 gap-0.5">
+          <span className="font-display text-[15px] font-bold">Cover photo</span>
+          <span className="text-[13px] text-ink-soft">{event.coverUrl ? 'Guests see it first.' : 'Your accent colour shows until you add one.'}</span>
+        </span>
+        <span className="flex flex-wrap justify-end gap-1">
+          <input
+            id={id}
+            type="file"
+            accept={COVER_ACCEPT}
+            className="peer sr-only"
+            disabled={save.isPending}
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) save.mutate(file)
+              e.target.value = ''
+            }}
+          />
+          <label htmlFor={id} className={`${buttonClass({ variant: 'quiet', size: 'sm' })} cursor-pointer peer-focus-visible:outline-3 peer-focus-visible:outline-pine`}>
+            <span className="sr-only">Choose cover photo</span>
+            <span aria-hidden>{save.isPending ? 'Uploading…' : event.coverUrl ? 'Change' : 'Choose'}</span>
+          </label>
+          {event.coverUrl && (
+            <Button variant="quiet" size="sm" disabled={remove.isPending} onClick={() => remove.mutate(undefined)}>
+              Remove cover
+            </Button>
+          )}
+        </span>
       </div>
-    </Section>
+      {problem && (
+        <div className="py-3">
+          <Notice tone="danger">{problem.message}</Notice>
+        </div>
+      )}
+      <Row
+        title="Title style"
+        hint="How the album name is set on the cover."
+        end={
+          <Select
+            aria-label="Title style"
+            className="!min-h-11 !w-36 !bg-paper"
+            value={eventLook(event).titleStyle}
+            disabled={look.isPending}
+            onChange={(e) => look.mutate({ titleStyle: e.target.value as TitleStyle })}
+          >
+            <option value="modern">Modern</option>
+            <option value="classic">Classic</option>
+          </Select>
+        }
+      />
+      <Row
+        title="Kind of event"
+        hint="Shown beside the date."
+        end={
+          <Select
+            aria-label="Kind of event"
+            className="!min-h-11 !w-44 !bg-paper"
+            value={eventLook(event).kind}
+            disabled={look.isPending}
+            onChange={(e) => look.mutate({ kind: e.target.value as EventKind })}
+          >
+            {EVENT_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {KIND_LABEL[k]}
+              </option>
+            ))}
+          </Select>
+        }
+      />
+    </Group>
   )
 }
 
-function Features({ event }: { event: HostEventDto }) {
-  const save = useEventChange(event.id, (body: SettingsPatch) =>
-    api<HostEventDto>(eventPath(event.id, '/settings'), { method: 'PATCH', body }),
-  )
-  const freeze = useEventChange(event.id, (frozen: boolean) =>
-    api<HostEventDto>(eventPath(event.id, '/frozen'), { method: 'PUT', body: { frozen } }),
-  )
+function useSettingsChange(event: HostEventDto) {
+  return useEventChange(event.id, (body: SettingsPatch) => api<HostEventDto>(eventPath(event.id, '/settings'), { method: 'PATCH', body }))
+}
+
+function Shared({ event }: { event: HostEventDto }) {
+  const save = useSettingsChange(event)
   const s = event.settings
-  const busy = save.isPending || freeze.isPending
   return (
-    <Section title="What guests can do">
-      {(save.error ?? freeze.error) && <Notice tone="danger">{(save.error ?? freeze.error)!.message}</Notice>}
-      <div className="grid max-w-xl divide-y divide-line">
-        <Switch
-          label="Close uploads"
-          hint="Guests can still look at photos, but can't add photos, hearts or comments."
-          checked={event.frozen}
-          disabled={busy}
-          onChange={(on) => freeze.mutate(on)}
-        />
-        <Switch label="Hearts" checked={s.hearts} disabled={busy} onChange={(hearts) => save.mutate({ hearts })} />
-        <Switch label="Comments" checked={s.comments} disabled={busy} onChange={(comments) => save.mutate({ comments })} />
-        <Switch
-          label="Downloads"
-          hint="Guests can save single photos, without location data."
-          checked={s.guestDownloads}
-          disabled={busy}
-          onChange={(guestDownloads) => save.mutate({ guestDownloads })}
-        />
-        <Switch
-          label="Approve photos first"
-          hint="New photos wait for you before anyone else sees them."
-          checked={s.approval}
-          disabled={busy}
-          onChange={(approval) => save.mutate({ approval })}
-        />
+    <Group title="What gets shared">
+      {save.error && (
         <div className="py-3">
-          <Field label="Gallery order">
-            {(p) => (
-              <Select
-                {...p}
-                value={s.defaultOrder}
-                disabled={busy}
-                onChange={(e) => save.mutate({ defaultOrder: e.target.value as typeof s.defaultOrder })}
-              >
-                <option value="newest">Newest first</option>
-                <option value="taken">Time taken</option>
-                <option value="featured">Featured first</option>
-              </Select>
-            )}
-          </Field>
+          <Notice tone="danger">{save.error.message}</Notice>
         </div>
-      </div>
-    </Section>
+      )}
+      <Switch
+        label="Approve photos first"
+        hint="New photos wait for your OK before anyone else sees them."
+        checked={s.approval}
+        disabled={save.isPending}
+        onChange={(approval) => save.mutate({ approval })}
+      />
+      <Switch
+        label="Guests can save photos"
+        hint="One at a time, without location data."
+        checked={s.guestDownloads}
+        disabled={save.isPending}
+        onChange={(guestDownloads) => save.mutate({ guestDownloads })}
+      />
+      <Row title="Location removed" hint="From every copy guests see" end={<span className="font-display text-[13px] font-bold">Always on</span>} />
+    </Group>
+  )
+}
+
+function Together({ event }: { event: HostEventDto }) {
+  const save = useSettingsChange(event)
+  const s = event.settings
+  return (
+    <Group title="What guests can do">
+      {save.error && (
+        <div className="py-3">
+          <Notice tone="danger">{save.error.message}</Notice>
+        </div>
+      )}
+      <Switch label="Hearts" hint="Guests can love a photo." checked={s.hearts} disabled={save.isPending} onChange={(hearts) => save.mutate({ hearts })} />
+      <Switch label="Comments" hint="Guests can leave a note under a photo." checked={s.comments} disabled={save.isPending} onChange={(comments) => save.mutate({ comments })} />
+      <Row
+        title="Album order"
+        hint="What guests see first."
+        end={
+          <Select
+            aria-label="Album order"
+            className="!min-h-11 !w-44 !bg-paper"
+            value={s.defaultOrder}
+            disabled={save.isPending}
+            onChange={(e) => save.mutate({ defaultOrder: e.target.value as typeof s.defaultOrder })}
+          >
+            <option value="newest">Newest first</option>
+            <option value="taken">Time taken</option>
+            <option value="featured">Featured first</option>
+          </Select>
+        }
+      />
+    </Group>
+  )
+}
+
+function WhenItEnds({ event }: { event: HostEventDto }) {
+  const freeze = useEventChange(event.id, (frozen: boolean) => api<HostEventDto>(eventPath(event.id, '/frozen'), { method: 'PUT', body: { frozen } }))
+  return (
+    <Group title="When it ends">
+      {freeze.error && (
+        <div className="py-3">
+          <Notice tone="danger">{freeze.error.message}</Notice>
+        </div>
+      )}
+      <Switch
+        label="Close uploads"
+        hint="Guests can still look at photos, but can't add photos, hearts or comments."
+        checked={event.frozen}
+        disabled={freeze.isPending}
+        onChange={(on) => freeze.mutate(on)}
+      />
+    </Group>
   )
 }
 
@@ -201,6 +258,7 @@ function Access({ event }: { event: HostEventDto }) {
   const client = useQueryClient()
   const [pin, setPin] = useState('')
   const [asking, setAsking] = useState(false)
+  const [copied, setCopied] = useState(false)
   const savePin = useMutation({
     mutationFn: (value: string | null) => api(eventPath(event.id, '/pin'), { method: 'PUT', body: { pin: value } }),
     onSuccess: () => {
@@ -210,23 +268,23 @@ function Access({ event }: { event: HostEventDto }) {
   })
   const replace = useEventChange(event.id, () => api<HostEventDto>(eventPath(event.id, '/code'), { method: 'POST' }))
   return (
-    <Section title="Access">
+    <Group title="Who can get in">
       <form
-        className="grid max-w-xl gap-4"
+        className="grid gap-3 py-4"
         onSubmit={(e) => {
           e.preventDefault()
           savePin.mutate(pin)
         }}
       >
         <Field
-          label={event.hasPin ? 'New PIN' : 'PIN'}
+          label={event.hasPin ? 'New guest PIN' : 'Guest PIN'}
           hint={event.hasPin ? 'This event has a PIN. Changing it asks every guest for the new one.' : '4 digits. Without one, anyone with the link can look.'}
         >
           {(p) => (
             <Input
               {...p}
               required
-              className="max-w-40"
+              className="max-w-40 !bg-paper"
               inputMode="numeric"
               pattern="[0-9]{4}"
               autoComplete="off"
@@ -237,24 +295,44 @@ function Access({ event }: { event: HostEventDto }) {
         </Field>
         {savePin.error && <Notice tone="danger">{savePin.error.message}</Notice>}
         {savePin.isSuccess && <Notice tone="ok">{savePin.variables === null ? 'PIN removed.' : 'PIN saved.'}</Notice>}
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={savePin.isPending}>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" size="sm" disabled={savePin.isPending}>
             Save PIN
           </Button>
           {event.hasPin && (
-            <Button variant="secondary" disabled={savePin.isPending} onClick={() => savePin.mutate(null)}>
+            <Button variant="quiet" size="sm" disabled={savePin.isPending} onClick={() => savePin.mutate(null)}>
               Remove PIN
             </Button>
           )}
         </div>
       </form>
-      <div className="grid max-w-xl justify-items-start gap-2 pt-4">
-        <p>
-          Event link: <a className="font-semibold text-clay underline" href={event.url}>{event.url}</a>
-        </p>
-        <Button variant="danger" onClick={() => setAsking(true)}>
-          Replace link
-        </Button>
+      <Row
+        title="Private link"
+        hint={<span className="font-mono text-xs break-all">{event.url.replace(/^https?:\/\//, '')}</span>}
+        end={
+          <Button
+            variant="quiet"
+            size="sm"
+            onClick={async () => {
+              await navigator.clipboard.writeText(event.url).catch(() => {})
+              setCopied(true)
+              setTimeout(() => setCopied(false), 2000)
+            }}
+          >
+            {copied ? 'Copied' : 'Copy'}
+          </Button>
+        }
+      />
+      <div className="grid justify-items-start gap-2 py-3.5">
+        <Row
+          title="Lost control of the link?"
+          hint="Make a new link and QR code. The old ones stop working."
+          end={
+            <Button variant="quiet" size="sm" onClick={() => setAsking(true)}>
+              Replace link
+            </Button>
+          }
+        />
         {replace.isSuccess && <Notice tone="ok">The link is replaced. Share the new one with your guests.</Notice>}
         {replace.error && <Notice tone="danger">{replace.error.message}</Notice>}
       </div>
@@ -268,7 +346,7 @@ function Access({ event }: { event: HostEventDto }) {
       >
         <p>Printed QR codes will stop working, and guests will need the new link.</p>
       </ConfirmDialog>
-    </Section>
+    </Group>
   )
 }
 
@@ -284,9 +362,9 @@ function DeleteEvent({ event }: { event: HostEventDto }) {
     },
   })
   return (
-    <section className="grid justify-items-start gap-4">
-      <h2 className="text-xl font-bold">Delete event</h2>
-      <p>Guests lose access straight away. You can undo it for 7 days, then every photo is deleted for good.</p>
+    <section className="grid gap-3 rounded-card border-2 border-clay/30 px-[18px] py-5">
+      <h2 className="text-lg font-extrabold tracking-[-0.02em]">Delete event</h2>
+      <p className="text-[14px] text-ink-soft">Guests lose access straight away. You can undo it for 7 days, then every photo is deleted for good.</p>
       {remove.error && <Notice tone="danger">{remove.error.message}</Notice>}
       <Button variant="danger" onClick={() => setAsking(true)}>
         Delete event
@@ -307,13 +385,16 @@ function DeleteEvent({ event }: { event: HostEventDto }) {
 
 export function Settings({ id }: { id: string }) {
   const { data: event } = useHostEvent(id)
-  if (!event) return <p role="status">Loading settings…</p>
+  if (!event) return <p role="status">Loading album controls…</p>
   return (
-    <div className="grid gap-8">
-      <Details event={event} />
-      <Cover event={event} />
-      <Features event={event} />
+    <div className="mx-auto grid max-w-xl gap-7">
+      <h2 className="text-[28px] font-extrabold tracking-[-0.04em]">Album controls</h2>
       <Access event={event} />
+      <Shared event={event} />
+      <WhenItEnds event={event} />
+      <Together event={event} />
+      <Cover event={event} />
+      <Details event={event} />
       <DeleteEvent event={event} />
     </div>
   )

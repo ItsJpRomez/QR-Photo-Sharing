@@ -16,6 +16,7 @@ import {
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 import { user } from './auth-schema'
+import type { EventKind, TitleStyle } from '../modules/events/look'
 
 const at = (name: string) => timestamp(name, { withTimezone: true })
 const id = () => uuid('id').primaryKey().defaultRandom()
@@ -24,6 +25,9 @@ const bytes = (name: string) => bigint(name, { mode: 'number' })
 export type GalleryOrder = 'newest' | 'taken' | 'featured'
 
 export type EventSettings = {
+  /** Missing on events made before these existed: read them through eventLook(). */
+  kind?: EventKind
+  titleStyle?: TitleStyle
   hearts: boolean
   comments: boolean
   guestDownloads: boolean

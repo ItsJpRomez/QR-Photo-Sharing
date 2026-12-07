@@ -32,7 +32,7 @@ const EMPTY: Record<string, string> = {
 }
 
 /** The host sees the event as the gallery does, which is what keeps it live. */
-function useGalleryEvent(code: string | undefined) {
+export function useGalleryEvent(code: string | undefined) {
   return useQuery({
     queryKey: qk.event(code ?? ''),
     enabled: code !== undefined,

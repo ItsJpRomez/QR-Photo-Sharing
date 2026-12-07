@@ -25,7 +25,7 @@ export function TvSettings({ event }: { event: HostEventDto }) {
   const problem = save.error ?? savePin.error ?? replace.error
   const busy = save.isPending || savePin.isPending
   return (
-    <section className="grid max-w-xl gap-4">
+    <section id="tv" className="grid max-w-xl scroll-mt-6 gap-4">
       <h2 className="text-xl font-bold">TV or projector</h2>
       <p className="text-ink-soft">Open this on the venue screen. It needs no sign-in, so share it only with whoever runs the screen.</p>
       {problem && <Notice tone="danger">{problem.message}</Notice>}

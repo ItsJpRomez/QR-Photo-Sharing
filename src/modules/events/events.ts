@@ -1,7 +1,7 @@
 import { and, count, desc, eq, gt, isNull, sql } from 'drizzle-orm'
 import { config } from '@/config'
 import { db, withTx, type Executor, type Tx } from '@/db/client'
-import { albums, events, hashtags, type EventRow, type EventSettings } from '@/db/schema'
+import { albums, DEFAULT_SETTINGS, events, hashtags, type EventRow, type EventSettings } from '@/db/schema'
 import { AppError } from '@/lib/errors'
 import { newEventCode, newToken } from '@/lib/ids'
 import { publish } from '@/modules/live/publish'
@@ -36,6 +36,7 @@ export function createEvent(userId: string, raw: Partial<EventInput>): Promise<E
         timeZone: input.timeZone,
         welcome: input.welcome,
         accent: input.accent,
+        settings: { ...DEFAULT_SETTINGS, kind: input.kind, titleStyle: input.titleStyle },
         maxPhotos: config.limits.photosPerEvent,
         maxBytes: config.limits.bytesPerEvent,
       })

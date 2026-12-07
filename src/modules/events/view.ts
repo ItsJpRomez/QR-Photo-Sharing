@@ -4,6 +4,7 @@ import { photos, type EventRow, type GalleryOrder, type ParticipantRow } from '@
 import { can, type Viewer } from '@/modules/access/can'
 import { storage } from '@/modules/storage'
 import { listAlbums } from './albums'
+import { eventLook, type EventKind, type TitleStyle } from './look'
 import { listSuggestedTags } from './tags'
 
 export type LockedEventDto = { name: string; coverUrl: string | null; welcome: string; pinRequired: true }
@@ -17,6 +18,8 @@ export type OpenEventDto = {
   accent: string
   /** YYYY-MM-DD */
   eventDate: string
+  kind: EventKind
+  titleStyle: TitleStyle
   /** Photos everyone can see, and how many people added them. */
   stats: { photos: number; guests: number }
   pinRequired: false
@@ -58,6 +61,7 @@ export async function openEvent(event: EventRow, viewer: Exclude<Viewer, { kind:
     welcome: event.welcome,
     accent: event.accent,
     eventDate: event.eventDate,
+    ...eventLook(event),
     stats,
     pinRequired: false,
     hasPin: event.pinHash !== null,
