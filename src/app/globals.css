@@ -21,6 +21,8 @@
   --color-pine-wash: #e3e9e2;
   --color-mist: #b9c7bd;
   --color-clay: #b4552f;
+  /* Clay for words: the plain one is too light to read on paper. */
+  --color-clay-ink: #9c4626;
   --color-clay-wash: #f4e3da;
   --color-peach: #e9a07f;
   --color-off: #d6d0c6;

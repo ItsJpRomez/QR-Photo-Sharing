@@ -42,7 +42,7 @@ test('comments appear live, and only mine can be deleted', async ({ page, browse
     await g.getByRole('button', { name: /^Comments/ }).click()
   }
   await guest.getByLabel('Add a comment').fill('What a night!')
-  await guest.getByLabel('Your name').fill('Ana')
+  await guest.getByLabel('Your first name').fill('Ana')
   await guest.getByRole('button', { name: 'Post comment' }).click()
   await expect(guest.getByText('What a night!')).toBeVisible()
   await expect(other.getByText('What a night!')).toBeVisible({ timeout: 8000 })
@@ -69,7 +69,7 @@ test('unusual names and comments are shown as plain text', async ({ page, browse
     ['שלום 🎉', '<img src=x onerror=alert(2)>'],
     ['🎉'.repeat(40), 'x'.repeat(500)],
   ] as const) {
-    await guest.getByLabel('Your name').fill(name)
+    await guest.getByLabel('Your first name').fill(name)
     await guest.getByLabel('Add a comment').fill(text)
     await guest.getByRole('button', { name: 'Post comment' }).click()
     await expect(guest.getByText(text, { exact: true })).toBeVisible()

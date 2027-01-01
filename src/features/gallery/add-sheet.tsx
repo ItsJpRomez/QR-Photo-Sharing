@@ -142,7 +142,7 @@ export function AddSheet({ event, files, name: given, onMore, onClose, onSent }:
           <Button variant="quiet" size="sm" className="!text-ink-soft hover:!bg-pine-wash" disabled={busy} onClick={onClose}>
             Cancel
           </Button>
-          <PickFiles label="Choose more" onFiles={onMore} className="inline-flex min-h-11 items-center rounded-control px-4 font-display text-sm font-bold text-clay hover:bg-clay-wash">
+          <PickFiles label="Choose more" onFiles={onMore} className="inline-flex min-h-11 items-center rounded-control px-4 font-display text-sm font-bold text-clay-ink hover:bg-clay-wash">
             Choose more
           </PickFiles>
         </div>

@@ -25,7 +25,7 @@ export type View =
   | { kind: 'album'; id: string }
   /** Photos in no album. */
   | { kind: 'loose' }
-  /** Photos one guest added. */
+  /** Photos one guest added, by their public id. */
   | { kind: 'guest'; id: string }
   | { kind: 'tag'; norm: string }
 
@@ -40,6 +40,7 @@ export type PhotoDto = {
   takenAt: string | null
   publishedAt: string | null
   uploader: string
+  /** Their public id: the real one is never sent out. */
   uploaderId: string
   albumId: string | null
   tags: string[]
@@ -111,7 +112,16 @@ function viewFilter(viewer: Unlocked, event: EventRow, view: View): SQL | undefi
     case 'loose':
       return and(isNull(photos.albumId), listed)
     case 'guest':
-      return and(eq(photos.participantId, view.id), listed)
+      return and(
+        inArray(
+          photos.participantId,
+          db
+            .select({ id: participants.id })
+            .from(participants)
+            .where(and(eq(participants.eventId, event.id), eq(participants.publicId, view.id))),
+        ),
+        listed,
+      )
     case 'hearted':
       if (!event.settings.hearts) throw new AppError('feature_off')
       return and(sql`${photos.heartCount} > 0`, listed)
@@ -226,7 +236,7 @@ async function toDtos(viewer: Unlocked, event: EventRow, rows: PhotoRow[]): Prom
   const { settings } = event
   const [names, contributors, tags, mineHearts, commentCounts] = await Promise.all([
     db
-      .select({ id: participants.id, name: participants.name })
+      .select({ id: participants.id, publicId: participants.publicId, name: participants.name })
       .from(participants)
       .where(inArray(participants.id, [...new Set(rows.map((r) => r.participantId))])),
     db.select().from(photoContributors).where(inArray(photoContributors.photoId, ids)),
@@ -250,7 +260,7 @@ async function toDtos(viewer: Unlocked, event: EventRow, rows: PhotoRow[]): Prom
           .groupBy(comments.photoId)
       : [],
   ])
-  const nameOf = new Map(names.map((n) => [n.id, n.name]))
+  const uploaderOf = new Map(names.map((n) => [n.id, n]))
   const ownersOf = Map.groupBy(contributors, (c) => c.photoId)
   const tagsOf = Map.groupBy(tags, (t) => t.photoId)
   const hearted = new Set(mineHearts.map((h) => h.photoId))
@@ -270,8 +280,8 @@ async function toDtos(viewer: Unlocked, event: EventRow, rows: PhotoRow[]): Prom
         thumbhash: p.thumbhash,
         takenAt: p.takenAt?.toISOString() ?? null,
         publishedAt: p.publishedAt?.toISOString() ?? null,
-        uploader: nameOf.get(p.participantId) || 'Guest',
-        uploaderId: p.participantId,
+        uploader: uploaderOf.get(p.participantId)?.name || 'Guest',
+        uploaderId: uploaderOf.get(p.participantId)!.publicId,
         albumId: p.albumId,
         tags: tagsOf.get(p.id)?.map((t) => t.display) ?? [],
         featured: p.featured,

@@ -1,10 +1,10 @@
 import { expect, type Page } from '@playwright/test'
 import sharp from 'sharp'
-import { eventWithGuest, expectAccessible, hostApi, newGuest, seedPhotos, test, tiles } from './helpers'
+import { eventWithGuest, expectAccessible, hostApi, newGuest, pickFiles, seedPhotos, test, tiles } from './helpers'
 
 async function addPhoto(guest: Page, after: string) {
   const buffer = await sharp({ create: { width: 500, height: 400, channels: 3, background: '#a3c' } }).withExifMerge({ IFD0: { ImageDescription: crypto.randomUUID() } }).jpeg().toBuffer()
-  await guest.getByLabel('Choose photos').setInputFiles([{ name: 'new.jpg', mimeType: 'image/jpeg', buffer }])
+  await pickFiles(guest, 'Choose photos', [{ name: 'new.jpg', mimeType: 'image/jpeg', buffer }])
   await guest.getByRole('button', { name: 'Add 1 photo' }).click()
   await expect(guest.getByText(after)).toBeVisible({ timeout: 20_000 })
 }
@@ -98,7 +98,7 @@ test('a cover can be added and removed', async ({ page, browser }) => {
   const { event, guest } = await eventWithGuest(page, browser)
   await guest.goto(`/e/${event.code}`)
   await page.goto(`/host/events/${event.id}/settings`)
-  await page.getByLabel('Choose cover photo').setInputFiles('tests/fixtures/p3.jpg')
+  await pickFiles(page, 'Choose cover photo', 'tests/fixtures/p3.jpg')
   await expect(page.getByRole('button', { name: 'Remove cover' })).toBeVisible({ timeout: 15_000 })
   await expect(guest.locator('header img')).toBeVisible({ timeout: 6000 })
   await page.getByRole('button', { name: 'Remove cover' }).click()

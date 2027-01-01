@@ -1,0 +1,2 @@
+ALTER TABLE "participants" ADD COLUMN "public_id" uuid DEFAULT gen_random_uuid() NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "participants_public_unique" ON "participants" USING btree ("public_id");

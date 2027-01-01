@@ -28,7 +28,7 @@ Copy `.env.example`. In production you need:
 | `STORAGE_DRIVER=s3` and `S3_*` | See below. Disk storage refuses to start in production. |
 | `SMTP_URL`, `MAIL_FROM` | Hosts can't verify their address without email. |
 | `TRUSTED_PROXY_HOPS` | Required. How many proxies add to `X-Forwarded-For`. Usually `1`; `2` behind Cloudflare and another proxy. Too low makes every guest share one PIN limit; too high lets someone fake their address. It also decides the address used for sign-in limits. |
-| `REPORT_EMAIL` | Shown on the report page. |
+| `REPORT_EMAIL` | Shown on the report, privacy and terms pages. Set it to an inbox you read: without it they show `report@localhost`. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Redirect address: `APP_URL/api/auth/callback/google`. |
 | `GDRIVE_*` | Optional. Copies originals to Google Drive. See [Google Drive](#google-drive). |
 

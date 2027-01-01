@@ -1,13 +1,13 @@
 import { expect, type Page } from '@playwright/test'
 import sharp from 'sharp'
-import { eventWithGuest, hostApi, newGuest, seedPhotos, test, tiles } from './helpers'
+import { eventWithGuest, hostApi, newGuest, pickFiles, seedPhotos, test, tiles } from './helpers'
 
 async function addPhoto(guest: Page) {
   const buffer = await sharp({ create: { width: 500, height: 400, channels: 3, background: '#39c' } })
     .withExifMerge({ IFD0: { ImageDescription: crypto.randomUUID() } })
     .jpeg()
     .toBuffer()
-  await guest.getByLabel('Choose photos').setInputFiles([{ name: 'new.jpg', mimeType: 'image/jpeg', buffer }])
+  await pickFiles(guest, 'Choose photos', [{ name: 'new.jpg', mimeType: 'image/jpeg', buffer }])
   await guest.getByRole('button', { name: 'Add 1 photo' }).click()
   await expect(guest.getByText('1 photo added')).toBeVisible({ timeout: 20_000 })
 }
@@ -32,11 +32,14 @@ test('while scrolled down, new photos wait behind a button and nothing jumps', a
   await expect(tiles(ben).first()).toBeVisible()
   await ben.evaluate(() => window.scrollTo(0, 1200))
   await ben.waitForTimeout(500)
-  const before = await ben.evaluate(() => window.scrollY)
+  // Where a photo sits on the screen. The page itself may grow above it, and the browser then scrolls to make up for it.
+  const id = await tiles(ben).evaluateAll((els) => els.find((e) => e.getBoundingClientRect().top > 200)!.getAttribute('data-photo'))
+  const top = () => ben.locator(`[data-testid="tile"][data-photo="${id}"]`).evaluate((e) => Math.round(e.getBoundingClientRect().top))
+  const before = await top()
   await addPhoto(ana)
   const button = ben.getByRole('button', { name: '1 new photo' })
   await expect(button).toBeVisible({ timeout: 8000 })
-  expect(await ben.evaluate(() => window.scrollY)).toBe(before)
+  expect(await top()).toBe(before)
   await button.click()
   await expect.poll(() => ben.evaluate(() => window.scrollY)).toBeLessThan(400)
   await expect(button).toBeHidden()

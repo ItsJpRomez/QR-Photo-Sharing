@@ -5,7 +5,7 @@ import { requireCan } from '@/modules/access/can'
 import { listAlbums } from '@/modules/events/albums'
 import { joinedAt, listedFor, listPhotos, visibleTo, type PhotoDto, type Unlocked } from './query'
 
-/** `recent`: added photos in the last half hour. */
+/** `id` is the guest's public one. `recent`: added photos in the last half hour. */
 export type ContributorDto = { id: string; name: string; count: number; lastAt: string; recent: boolean }
 
 const RECENT_MS = 30 * 60_000
@@ -29,7 +29,7 @@ export async function listContributors(viewer: Unlocked, event: EventRow, now = 
   requireCan(viewer, 'gallery.view', { event })
   const rows = await db
     .select({
-      id: participants.id,
+      id: participants.publicId,
       name: participants.name,
       count: sql<number>`count(*)::int`,
       lastAt: sql<string>`max(${joinedAt})`.mapWith((v: string | Date) => new Date(v).toISOString()),
@@ -37,7 +37,7 @@ export async function listContributors(viewer: Unlocked, event: EventRow, now = 
     .from(photos)
     .innerJoin(participants, eq(participants.id, photos.participantId))
     .where(shown(viewer, event))
-    .groupBy(participants.id, participants.name)
+    .groupBy(participants.publicId, participants.name)
     .orderBy(desc(sql`max(${joinedAt})`))
     .limit(100)
   return rows.map((r) => ({ ...r, name: r.name || 'Guest', recent: isRecent(now.getTime() - new Date(r.lastAt).getTime()) }))

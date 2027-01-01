@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import sharp from 'sharp'
 import { readQr } from '../helpers/qr'
-import { eventWithGuest, hostApi, newGuest, seedPhotos, test } from './helpers'
+import { eventWithGuest, hostApi, newGuest, pickFiles, seedPhotos, test } from './helpers'
 
 const shown = (tv: Page) => tv.getByTestId('slide')
 const strip = (tv: Page) => tv.getByRole('list', { name: 'Newest photos' }).getByRole('listitem')
@@ -10,7 +10,7 @@ const loaded = (tv: Page) => shown(tv).evaluate((i) => (i as HTMLImageElement).n
 
 async function addPhoto(guest: Page) {
   const buffer = await sharp({ create: { width: 500, height: 400, channels: 3, background: '#3a9' } }).withExifMerge({ IFD0: { ImageDescription: crypto.randomUUID() } }).jpeg().toBuffer()
-  await guest.getByLabel('Choose photos').setInputFiles([{ name: 'new.jpg', mimeType: 'image/jpeg', buffer }])
+  await pickFiles(guest, 'Choose photos', [{ name: 'new.jpg', mimeType: 'image/jpeg', buffer }])
   await guest.getByRole('button', { name: 'Add 1 photo' }).click()
 }
 
@@ -49,7 +49,7 @@ test('the code screen shows the newest photos and the counts as they come in', a
   const tv = await newGuest(page, browser)
   await tv.setViewportSize({ width: 1280, height: 720 })
   await tv.goto(event.tvUrl)
-  await expect(tv.getByText('Scan to add your photos.')).toBeVisible()
+  await expect(tv.getByText(/Scan to add\s*your photos\./)).toBeVisible()
   await expect(tv.getByText(/^2 so far, from \d+ of you\.$/)).toBeVisible()
   await expect(strip(tv)).toHaveCount(2)
   expect(await readQr(await tv.getByRole('img', { name: 'QR code' }).locator('..').screenshot())).toBe(event.url)

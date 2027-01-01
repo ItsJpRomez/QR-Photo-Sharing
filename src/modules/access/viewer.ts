@@ -9,7 +9,10 @@ import type { Viewer } from './can'
 
 export const GUEST_COOKIE = 'qg'
 
-export type Resolved = { event: EventRow; viewer: Viewer; me: ParticipantRow | null; tokenHash: string | null }
+/** Whoever is asking. Without a public id: someone only looking around isn't in the database yet, so has none. */
+export type Me = Omit<ParticipantRow, 'publicId'>
+
+export type Resolved = { event: EventRow; viewer: Viewer; me: Me | null; tokenHash: string | null }
 
 export function isGuestToken(token: string | undefined): token is string {
   return token !== undefined && /^[A-Za-z0-9_-]{43}$/.test(token)
@@ -87,7 +90,7 @@ export async function resolveViewer(by: { code: string } | { eventId: string }, 
     return { event, tokenHash, me: null, viewer: { kind: 'locked', eventId: event.id } }
   if (known) return { event, tokenHash, me: known, viewer: { kind: 'guest', eventId: event.id, participantId: known.id } }
   const id = guestId(event.id, tokenHash)
-  const me: ParticipantRow = { id, eventId: event.id, tokenHash, userId: null, name: '', pinVersion: event.pinVersion, createdAt: new Date() }
+  const me: Me = { id, eventId: event.id, tokenHash, userId: null, name: '', pinVersion: event.pinVersion, createdAt: new Date() }
   return { event, tokenHash, me, viewer: { kind: 'guest', eventId: event.id, participantId: id, tokenHash } }
 }
 

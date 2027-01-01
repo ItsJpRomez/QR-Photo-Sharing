@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
-import { test as base, expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { test as base, expect, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { Pool } from 'pg'
 import sharp from 'sharp'
 
@@ -126,6 +126,16 @@ export async function eventWithGuest(page: Page, browser: Browser, o: EventOptio
   await signUpHost(page)
   const event = await createEvent(page, o)
   return { event, guest: await newGuest(page, browser) }
+}
+
+/** Waits until the page's own code runs this part. Right after loading, a test can be quick enough to click too early. */
+export async function ready(part: Locator): Promise<Locator> {
+  await expect.poll(() => part.evaluate((el) => Object.keys(el).some((k) => k.startsWith('__reactProps')))).toBe(true)
+  return part
+}
+
+export async function pickFiles(page: Page, label: string, files: Parameters<Locator['setInputFiles']>[0]): Promise<void> {
+  await (await ready(page.getByLabel(label))).setInputFiles(files)
 }
 
 export const tiles = (page: Page) => page.getByTestId('tile')

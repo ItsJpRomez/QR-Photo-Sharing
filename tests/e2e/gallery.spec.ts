@@ -101,7 +101,7 @@ test('the photo viewer opens, moves, and closes', async ({ page, browser, browse
   await expect(guest).toHaveURL(new RegExp(`photo=${a}`))
   await guest.goBack()
   await expect(viewer).toBeHidden()
-  await expect(guest).toHaveURL(new RegExp(`/e/${event.code}$`))
+  await expect(guest).toHaveURL(new RegExp(`/e/${event.code}\\?view=all$`))
 
   await tiles(guest).nth(1).click()
   await expect(viewer).toBeVisible()
@@ -165,6 +165,7 @@ test('expired image links are replaced, without endless retries', async ({ page,
     else await r.continue()
   })
   await guest.goto(`/e/${event.code}`)
+  await expect(tiles(guest).first()).toBeVisible() // past the welcome
   await expect
     .poll(() => tiles(guest).locator('img').evaluateAll((els) => els.filter((i) => (i as HTMLImageElement).naturalWidth > 0).length))
     .toBe(2)

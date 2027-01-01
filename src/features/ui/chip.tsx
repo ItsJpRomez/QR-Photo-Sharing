@@ -20,7 +20,7 @@ export function Chip({ on = false, tone, className, type = 'button', ...rest }: 
 /** Small mono label above a heading. */
 export function Eyebrow({ children, onDark, className }: { children: ReactNode; onDark?: boolean; className?: string }) {
   return (
-    <p className={cx('font-mono text-[10.5px] font-medium tracking-[0.14em] uppercase', onDark ? 'text-peach' : 'text-clay', className)}>
+    <p className={cx('font-mono text-[10.5px] font-medium tracking-[0.14em] uppercase', onDark ? 'text-peach' : 'text-clay-ink', className)}>
       {children}
     </p>
   )

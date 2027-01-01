@@ -186,7 +186,7 @@ export function Viewer({ event, photo, index = -1, loaded = 0, previous, next, o
               </p>
             </div>
             {sender && (
-              <button type="button" onClick={sender.onShow} className="min-h-11 shrink-0 rounded-control px-1 font-display text-sm font-bold text-clay hover:underline">
+              <button type="button" onClick={sender.onShow} className="min-h-11 shrink-0 rounded-control px-1 font-display text-sm font-bold text-clay-ink hover:underline">
                 {sender.label}
               </button>
             )}

@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import sharp from 'sharp'
-import { eventWithGuest, expectAccessible, hostApi, query, skipWelcome, test, tiles } from './helpers'
+import { eventWithGuest, expectAccessible, hostApi, pickFiles, query, skipWelcome, test, tiles } from './helpers'
 
 async function picture(n: number, big = false) {
   const size = big ? 1600 : 400
@@ -10,7 +10,7 @@ async function picture(n: number, big = false) {
 const pictures = (n: number, big = false) => Promise.all(Array.from({ length: n }, (_, i) => picture(i, big)))
 
 async function choose(page: Page, files: Awaited<ReturnType<typeof pictures>>) {
-  await page.getByLabel('Choose photos').setInputFiles(files)
+  await pickFiles(page, 'Choose photos', files)
 }
 /** Cuts a kind of request off until told otherwise, without removing the rule while requests are in flight. */
 async function cutOff(page: Page, url: string) {

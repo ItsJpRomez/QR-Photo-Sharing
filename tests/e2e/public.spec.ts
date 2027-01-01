@@ -9,10 +9,12 @@ test('home leads to sign-up', async ({ page }) => {
   await expectAccessible(page)
 })
 
-for (const path of ['privacy', 'terms']) {
-  test(`${path} is marked as a placeholder`, async ({ page }) => {
+for (const [path, title] of [['privacy', 'Privacy'], ['terms', 'Terms']] as const) {
+  test(`${path} is a finished page that says who to write to`, async ({ page }) => {
     await page.goto(`/${path}`)
-    await expect(page.getByText('Placeholder: have this reviewed before launch')).toBeVisible()
+    await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible()
+    await expect(page.getByText(/placeholder/i)).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'report@example.test' })).toHaveAttribute('href', 'mailto:report@example.test')
     await expectAccessible(page)
   })
 }

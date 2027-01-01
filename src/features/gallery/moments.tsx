@@ -16,7 +16,7 @@ const timeOf = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-
 type Open = (id: string) => void
 type Stale = (id: string) => void
 
-function Tile({ photo, onOpen, onStale, className, children }: { photo: PhotoDto; onOpen: Open; onStale: Stale; className: string; children?: React.ReactNode }) {
+function Tile({ photo, onOpen, onStale, className }: { photo: PhotoDto; onOpen: Open; onStale: Stale; className: string }) {
   return (
     <button
       type="button"
@@ -26,7 +26,6 @@ function Tile({ photo, onOpen, onStale, className, children }: { photo: PhotoDto
       className={`relative isolate block overflow-hidden bg-pine-wash ${className}`}
     >
       <PhotoImage photo={photo} size="thumb" onStale={onStale} className="absolute inset-0 size-full" />
-      {children}
     </button>
   )
 }
@@ -58,12 +57,14 @@ function Moment({ moment, onOpen, onStale }: { moment: MomentDto; onOpen: Open; 
         </p>
       </div>
       <div className="grid grid-cols-[2fr_1fr] gap-2">
-        <Tile photo={lead} onOpen={onOpen} onStale={onStale} className="aspect-[220/250] rounded-[22px]">
-          <span className="absolute bottom-2.5 left-2.5 flex max-w-[calc(100%-1.25rem)] items-center gap-1.5 rounded-full bg-sheet py-1 pr-3 pl-1 text-[12.5px] font-semibold text-ink shadow-chip">
+        <div className="relative">
+          <Tile photo={lead} onOpen={onOpen} onStale={onStale} className="aspect-[220/250] w-full rounded-[22px]" />
+          {/* Beside the button, not in it: the button already says who took it. */}
+          <span aria-hidden className="pointer-events-none absolute bottom-2.5 left-2.5 flex max-w-[calc(100%-1.25rem)] items-center gap-1.5 rounded-full bg-sheet py-1 pr-3 pl-1 text-[12.5px] font-semibold text-ink shadow-chip">
             <Avatar id={lead.uploaderId} name={lead.uploader} className="size-6 text-[10px]" />
             <span className="truncate">{firstName(lead.uploader)}</span>
           </span>
-        </Tile>
+        </div>
         <div className="grid grid-rows-2 gap-2">
           {second ? <Tile photo={second} onOpen={onOpen} onStale={onStale} className="rounded-[18px]" /> : <span aria-hidden className="rounded-[18px] bg-pine-wash/60" />}
           {third && more > 0 ? (
