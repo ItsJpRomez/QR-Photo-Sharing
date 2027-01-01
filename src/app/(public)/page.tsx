@@ -114,7 +114,7 @@ export default async function HomePage() {
         <h2 id="kinds" className="px-5 text-[32px] font-extrabold md:text-[40px]">
           For every kind of gathering
         </h2>
-        <ul className="no-scrollbar mt-5 flex gap-2.5 overflow-x-auto px-5 pb-2">
+        <ul tabIndex={0} aria-labelledby="kinds" className="no-scrollbar mt-5 flex gap-2.5 overflow-x-auto px-5 pb-2">
           {KINDS.map(([label, src]) => (
             <li key={label} className="relative h-[196px] w-[150px] shrink-0 overflow-hidden rounded-card">
               <Photo src={src} className="absolute inset-0 size-full shadow-none" />

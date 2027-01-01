@@ -6,6 +6,7 @@ import { comments, events, hearts, participants, photoContributors, photos, phot
 import { createAlbum } from '@/modules/events/albums'
 import { attachTags } from '@/modules/events/tags'
 import { parseTags } from '@/modules/events/tag-text'
+import { listContributors } from '@/modules/photos/people'
 import { getPhotos, listPhotos, parseView, type View } from '@/modules/photos/query'
 import { resetDb } from '../helpers/db'
 import { makeEvent, makeGuest, makePhoto } from '../helpers/factory'
@@ -215,6 +216,23 @@ describe('what a photo says', () => {
     expect(text).not.toContain('SECRETHASH')
     expect(text).not.toContain(ana.participantId)
     expect(text).not.toContain('/original/')
+  })
+  test('one guest’s photos are found by their public id only, and only in their event', async () => {
+    const p = await add()
+    await add({}, ben)
+    const { uploaderId } = (await list(ben)).find((x) => x.id === p.id)!
+    expect((await list(ben, { kind: 'guest', id: uploaderId })).map((x) => x.id)).toEqual([p.id])
+    expect(await list(ben, { kind: 'guest', id: ana.participantId })).toEqual([])
+    const other = await makeEvent()
+    const cara = await makeGuest(other.id)
+    await makePhoto(other.id, cara.id)
+    expect(await list(ben, { kind: 'guest', id: cara.publicId })).toEqual([])
+  })
+  test('the list of who added photos gives the same public ids', async () => {
+    await add()
+    const [person] = await listContributors(ben, e)
+    expect(person).toMatchObject({ id: (await list(ben))[0]!.uploaderId, name: 'Ana', count: 1 })
+    expect(JSON.stringify(person)).not.toContain(ana.participantId)
   })
 })
 

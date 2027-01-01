@@ -86,6 +86,8 @@ export const participants = pgTable(
     eventId: uuid('event_id')
       .notNull()
       .references(() => events.id, { onDelete: 'cascade' }),
+    /** What other guests see in its place, so the real id stays on the server. */
+    publicId: uuid('public_id').notNull().defaultRandom(),
     tokenHash: text('token_hash'),
     userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
     name: text('name').notNull().default(''),
@@ -96,6 +98,7 @@ export const participants = pgTable(
   (t) => [
     uniqueIndex('participants_token_unique').on(t.eventId, t.tokenHash),
     uniqueIndex('participants_user_unique').on(t.eventId, t.userId),
+    uniqueIndex('participants_public_unique').on(t.publicId),
   ],
 )
 

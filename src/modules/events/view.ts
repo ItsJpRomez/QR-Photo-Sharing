@@ -1,7 +1,8 @@
 import { and, count, countDistinct, eq } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { photos, type EventRow, type GalleryOrder, type ParticipantRow } from '@/db/schema'
+import { photos, type EventRow, type GalleryOrder } from '@/db/schema'
 import { can, type Viewer } from '@/modules/access/can'
+import type { Me } from '@/modules/access/viewer'
 import { storage } from '@/modules/storage'
 import { listAlbums } from './albums'
 import { eventLook, type EventKind, type TitleStyle } from './look'
@@ -51,7 +52,7 @@ export async function liveStats(eventId: string): Promise<{ photos: number; gues
   return { photos: row?.photos ?? 0, guests: row?.guests ?? 0 }
 }
 
-export async function openEvent(event: EventRow, viewer: Exclude<Viewer, { kind: 'locked' }>, me: ParticipantRow): Promise<OpenEventDto> {
+export async function openEvent(event: EventRow, viewer: Exclude<Viewer, { kind: 'locked' }>, me: Me): Promise<OpenEventDto> {
   const [albums, tags, stats] = await Promise.all([listAlbums(event.id), listSuggestedTags(event.id), liveStats(event.id)])
   const full = event.usedPhotos >= event.maxPhotos || event.usedBytes >= event.maxBytes
   return {

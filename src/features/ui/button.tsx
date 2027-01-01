@@ -5,9 +5,9 @@ import { cx } from './cx'
 const VARIANTS = {
   primary: 'bg-pine text-paper shadow-cta hover:bg-pine-deep disabled:bg-line-strong disabled:shadow-none',
   secondary: 'bg-sheet text-ink hover:bg-pine-wash disabled:text-ink-soft disabled:bg-sheet/60',
-  accent: 'bg-clay text-white hover:bg-[#9c4626] disabled:bg-line-strong',
-  danger: 'bg-transparent text-clay ring-2 ring-clay ring-inset hover:bg-clay-wash disabled:text-ink-soft disabled:ring-line',
-  quiet: 'text-clay hover:bg-clay-wash disabled:text-ink-soft',
+  accent: 'bg-clay text-white hover:bg-clay-ink disabled:bg-line-strong',
+  danger: 'bg-transparent text-clay-ink ring-2 ring-clay ring-inset hover:bg-clay-wash disabled:text-ink-soft disabled:ring-line',
+  quiet: 'text-clay-ink hover:bg-clay-wash disabled:text-ink-soft',
 }
 const SIZES = { md: 'min-h-14 px-6 text-[17px] font-extrabold', sm: 'min-h-11 px-4 text-sm font-bold' }
 

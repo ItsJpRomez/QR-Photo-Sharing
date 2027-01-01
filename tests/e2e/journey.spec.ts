@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import { expect, type Page } from '@playwright/test'
 import yauzl from 'yauzl'
-import { createEvent, hostApi, newGuest, signUpHost, test, tiles } from './helpers'
+import { createEvent, hostApi, newGuest, pickFiles, signUpHost, test, tiles } from './helpers'
 
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex')
 
@@ -26,7 +26,7 @@ async function unzip(file: string): Promise<Map<string, string>> {
 }
 
 async function add(guest: Page, files: string[], name: string, after: RegExp) {
-  await guest.getByLabel('Choose photos').setInputFiles(files.map((f) => `tests/fixtures/${f}`))
+  await pickFiles(guest, 'Choose photos', files.map((f) => `tests/fixtures/${f}`))
   await guest.getByLabel('Your name').fill(name)
   await guest.getByRole('button', { name: /^Add \d+ photos?$/ }).click()
   await expect(guest.getByText(after)).toBeVisible({ timeout: 40_000 })

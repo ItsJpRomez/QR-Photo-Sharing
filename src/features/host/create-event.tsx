@@ -128,7 +128,7 @@ function TheBasics({ draft, set, onNext }: { draft: Draft; set: (d: Partial<Draf
         {(p) => <Input {...p} required type="date" value={draft.eventDate} onChange={(e) => set({ eventDate: e.target.value })} />}
       </Field>
       <details className="group">
-        <summary className="cursor-pointer font-display text-[13px] font-bold text-clay">Time zone: {draft.timeZone.replace(/_/g, ' ')}</summary>
+        <summary className="cursor-pointer font-display text-[13px] font-bold text-clay-ink">Time zone: {draft.timeZone.replace(/_/g, ' ')}</summary>
         <div className="pt-3">
           <Field label="Time zone" hint="Photo times and closing time follow it.">
             {(p) => <TimeZoneSelect {...p} value={draft.timeZone} onChange={(e) => set({ timeZone: e.target.value })} />}
@@ -202,7 +202,7 @@ function MakeItYours({ draft, set, busy, onSubmit }: { draft: Draft; set: (d: Pa
             <span className="text-[13px] text-ink-soft">Optional. Add one now or later.</span>
           )}
         </span>
-        <label className="cursor-pointer rounded-control px-2 py-2 font-display text-sm font-bold text-clay has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-pine">
+        <label className="cursor-pointer rounded-control px-2 py-2 font-display text-sm font-bold text-clay-ink has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-pine">
           {draft.cover ? 'Change' : 'Choose'}
           <input
             type="file"

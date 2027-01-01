@@ -43,7 +43,7 @@ function shortState(i: QueueItem): { text: string; tone: string } {
     case 'added':
       return { text: i.reason === 'already_added' ? 'Already added' : 'Added', tone: 'text-pine' }
     case 'uploading':
-      return { text: `${Math.round(i.progress * 100)}%`, tone: 'text-clay' }
+      return { text: `${Math.round(i.progress * 100)}%`, tone: 'text-clay-ink' }
     case 'offline':
       return { text: 'Waiting for signal', tone: 'text-ink-soft' }
     case 'failed':

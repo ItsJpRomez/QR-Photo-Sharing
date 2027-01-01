@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { createEvent, hostApi, signUpHost, test } from './helpers'
+import { createEvent, hostApi, ready, signUpHost, test } from './helpers'
 
 test('creating an event with albums and a PIN', async ({ page }) => {
   await signUpHost(page)
@@ -53,7 +53,7 @@ test('replacing the link warns first, then the old one stops working', async ({ 
   await signUpHost(page)
   const event = await createEvent(page)
   await page.goto(`/host/events/${event.id}/settings`)
-  await page.getByRole('button', { name: 'Replace link' }).click()
+  await (await ready(page.getByRole('button', { name: 'Replace link' }))).click()
   await expect(page.getByText('Printed QR codes will stop working')).toBeVisible()
   await page.getByRole('dialog').getByRole('button', { name: 'Replace link' }).click()
   await expect(page.getByText('The link is replaced')).toBeVisible()
@@ -64,7 +64,7 @@ test('feature switches keep their state', async ({ page }) => {
   await signUpHost(page)
   const event = await createEvent(page)
   await page.goto(`/host/events/${event.id}/settings`)
-  await page.getByRole('switch', { name: 'Hearts' }).click()
+  await (await ready(page.getByRole('switch', { name: 'Hearts' }))).click()
   await expect(page.getByRole('switch', { name: 'Hearts' })).toHaveAttribute('aria-checked', 'false')
   await page.getByRole('button', { name: 'Close uploads now' }).click()
   await expect(page.getByText('Guests can still look through the album')).toBeVisible()
